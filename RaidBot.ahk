@@ -53,11 +53,14 @@ RAIDS := Map(
     "monke",     ["", 0, "Monke Raid", "i)Monke"],
     "tengu",     ["", 0, "Tengu Raid", "i)Tengu"],
     "esper",     ["", 0, "Esper Raid", "i)Esper"],          ; 24.11 new LIMITED raid, LVL 15+
-    "combat",    ["", 0, "Combat Giant Raid", "i)Combat"])  ; 28.11 new LIMITED raid; Shiro, Saiya UI and Cursed Sage left the game
+    "combat",    ["", 0, "Combat Giant Raid", "i)Combat"],  ; 28.11 new LIMITED raid; Shiro, Saiya UI and Cursed Sage left the game
+    "shinobi",   ["", 0, "Shinobi Beast Raid", "i)Shinobi"]) ; 02.12 new LIMITED raid, LVL 15+ (Halloween / Tengu hidden: ui.ahk RAIDS_READY)
 ; dungeon (experimental): found in the Create list by name, like a raid without a picture
 DUNGEON := ["", 0, "Giant Dimension", "i)Giant"]
 ; the plain Dimensions to pick (11.11, cards read from the Create list): title, OCR pattern. Only Giant has a built-in run; every other one
 ; plays the player's own recording in dimension\<name>\ (no recording = skipped, the player is told). UI order = DIM_ORDER.
+; 02.12 (user): Dimensions that left the game - kept in the code (they come back), hidden from the pickers; a saved one plays Giant
+DIMS_OFF := " halloween "
 DIM_ORDER := ["giant", "halloween", "demon", "curse", "villain", "sword", "ghoul", "fate", "gel", "devil", "pirate", "alien", "level", "death"]
 DIMS := Map("giant", ["Giant Dimension", "i)Giant"], "halloween", ["Halloween Dimension", "i)Halloween\s*Dim"]
     , "demon", ["Demon Dimension", "i)Demon\s*Dim"], "curse", ["Curse Dimension", "i)Curse\s*Dim"]
@@ -74,7 +77,7 @@ DIM_DIR := A_ScriptDir "\dimension\giant\"   ; the editable copy of the run: log
 ; the dungeon being played: Extreme (own switch, wins over Dimension) or the one chosen on the Dimension page
 ; 10.11: Extreme only while today's map has a run (or an Extreme run is being played); else the plain Dimension when it is on
 DimKind() => cfg["xdim"] = "1" && (xdimMapNow != "" || cfg["dungeon"] != "1" || XdimReady()) ? "xdim"
-    : DIMS.Has(cfg["dimName"]) ? cfg["dimName"] : "giant"
+    : DIMS.Has(cfg["dimName"]) && !InStr(DIMS_OFF, " " cfg["dimName"] " ") ? cfg["dimName"] : "giant"
 XdimReady() {                                              ; DimKind is called many times a tick: checked again every 5 s
     static at := 0, ok := false
     if !at || A_TickCount - at > 5000
@@ -237,7 +240,7 @@ lastLoadoutWarn := 0     ; коли востаннє писали УВАГА п�
 pickFails := 0, pickFailHour := "", pickMissAt := 0   ; PickRaidByName: misses of this hour's raid (reset in Start)
 GEM_KEYS := ["raidGems", "speedGems", "dimGems", "xdimGems"], TOKEN_KEYS := ["raidTokens", "speedTokens"]   ; Stats page: all modes together
 raidCountAt := -99999999   ; when a raid was last counted (Start press or results screen)
-sess := Map("raids", 0, "raidGems", 0, "raidTokens", 0, "speedRuns", 0, "speedGems", 0, "speedTokens", 0, "infRuns", 0, "dimRuns", 0, "dimGems", 0, "xdimRuns", 0, "xdimGems", 0, "xdimCrys", 0, "dimAcc", 0, "restarts", 0)   ; підсумок поточного запуску бота
+sess := Map("raids", 0, "raidGems", 0, "raidTokens", 0, "speedRuns", 0, "speedGems", 0, "speedTokens", 0, "infRuns", 0, "dimRuns", 0, "dimGems", 0, "xdimRuns", 0, "xdimGems", 0, "xdimCrys", 0, "dimAcc", 0, "restarts", 0, "bossRuns", 0)   ; підсумок поточного запуску бота
 FIGHT_STICKY := 15000    ; скільки ms після цього ще битися, якщо екран не розпізнано
 lastReset  := 0          ; коли востаннє робили Esc-R-Enter
 unknownSince := 0        ; відколи екран поспіль не розпізнається (0 = розпізнається)
@@ -363,6 +366,12 @@ cfg := Map(
     "infStop",    IniRead(INI, "raid", "infStop", "57:30"),      ; о котрій (хв:с) виходити з Infinity
     "infRunMin",  IniRead(INI, "raid", "infRunMin", "0"),        ; Infinity: вийти через стільки хвилин після початку забігу й зайти знову (0 = ні; для швидшого фарму хвиль)
     "createFrom", IniRead(INI, "raid", "createFrom", "59:30"),    ; з котрої (хв:с) тиснути Create у рейді
+    "bossRush",   IniRead(INI, "raid", "bossRush", "0"),         ; 02.12: Boss Rush (boss_rush.ahk): after Speed Raid, before Dimension / Infinity
+    "brReplay",   IniRead(INI, "raid", "brReplay", "1"),         ; Boss Rush results: 1 = RETRY (until no tickets / raid time), 0 = LEAVE after one run (until the next Start)
+    "brWalk",     IniRead(INI, "raid", "brWalk", "1000"),        ; Boss Rush: ms forward when the first boss shows
+    "brGap",      IniRead(INI, "raid", "brGap", "700"),          ; Boss Rush: ms pause after each of 5 4 Z X E R
+    "brLoadout",  IniRead(INI, "raid", "brLoadout", "2"),        ; Boss Rush: loadout 1 / 2 / 3 (may be the same as another mode's)
+    "brOrder",    IniRead(INI, "raid", "brOrder", "5 4 x z e r"), ; Boss Rush: big skills in turn (1 2 3 are pressed all the time)
     "fightOnly",  "0")                                            ; тест: лише скіли (не зберігається)
 ; що бот востаннє створив ("raid" / "infinity") і в яку годину був рейд - щоб пам'ятати після перезапуску
 lastEntered := IniRead(INI, "state", "lastEntered", "")
@@ -377,6 +386,7 @@ if A_Args.Length && A_Args[1] = "fight"                 ; тест бою: ли�
     cfg["fightOnly"] := "1"
 
 ; ------------------------- Interface (see ui.ahk) -------------------------
+#Include boss_rush.ahk              ; 02.12: Boss Rush mode (0.4.3) - before ui.ahk: PickTarget / the HUD read brOff, brDue
 #Include update.ahk                 ; 14.11: UPDATE button (new build on GitHub) - before ui.ahk: the HUD reads its variables at once
 #Include whatsnew.ahk               ; 24.11: "What's new" card after an update - before ui.ahk (its variables are read at start)
 #Include ui.ahk
@@ -484,13 +494,13 @@ BossFight() => lastEntered = "raid" || lastEntered = "speed"
 IntOr0(v) => IsInteger(Trim(v)) ? Integer(Trim(v)) : 0
 
 Stat(name, n := 1) {
-    m := name = "raids" ? "raid" : name = "dimRuns" || name = "xdimRuns" ? "dungeon" : name = "speedRuns" ? "speed" : ""
+    m := name = "raids" ? "raid" : name = "dimRuns" || name = "xdimRuns" ? "dungeon" : name = "speedRuns" ? "speed" : name = "bossRuns" ? "bossrush" : ""
     if m != "" && safeStrikes.Has(m)                        ; Safe mode: a finished run = the mode works again, its problems are forgotten
         safeStrikes.Delete(m)
     today := FormatTime(, "yyyyMMdd")
     if IniRead(INI, "stats", "day", "") != today {
         IniWrite today, INI, "stats", "day"
-        for k in ["infRuns", "raids", "raidGems", "raidTokens", "restarts", "speedRuns", "speedGems", "speedTokens", "dimRuns", "dimGems", "xdimRuns", "xdimGems", "xdimCrys", "dimAcc"]
+        for k in ["infRuns", "raids", "raidGems", "raidTokens", "restarts", "speedRuns", "speedGems", "speedTokens", "dimRuns", "dimGems", "xdimRuns", "xdimGems", "xdimCrys", "dimAcc", "bossRuns"]
             IniWrite 0, INI, "stats", k
     }
     IniWrite IntOr0(IniRead(INI, "stats", name, "0")) + n, INI, "stats", name
@@ -979,6 +989,8 @@ Start() {
     safeBan := Map(), safeStrikes := Map(), safeLast := Map(), safePending := "", safeWarnKind := "", safePauses := Map(), safePauseAt := Map()   ; a manual start clears Safe mode
     pickFails := 0, pickFailHour := "", pickMissAt := 0
     xdimStartAt := 0
+    global brOff, brDue
+    brOff := false, brDue := 0                            ; Boss Rush: a manual start tries it again (Replay off / no tickets)
     dimRunAt := 0, dimRetryAt := 0, routeDone := false, dimHandled := false, retryPending := false   ; 3.11 23:56: a run stopped by F2 left the 2 min timer on - Roblox restart at once on the next start
     if !setupDone {
         Log("Run the Setup check first (press Check in the window)")
@@ -1087,7 +1099,7 @@ DimTitle(k := "") {
     k := k != "" ? k : DimKind()
     return k = "xdim" ? "Extreme Dimension" : DIMS.Has(k) ? DIMS[k][1] : "Giant Dimension"
 }
-SafeName(mode) => mode = "dungeon" ? DimTitle() : mode = "speed" ? "Speed Raid" : mode = "raid" ? "Raid" : mode
+SafeName(mode) => mode = "dungeon" ? DimTitle() : mode = "speed" ? "Speed Raid" : mode = "bossrush" ? "Boss Rush" : mode = "raid" ? "Raid" : mode
 
 SafeRun() {
     global safePending, safeWhy
@@ -1407,6 +1419,10 @@ PickTarget(&why) {
     speedWhy := cfg["speed"] != "1" ? "Speed Raid is off"
         : speedDue && DateDiff(A_Now, speedDue, "Seconds") < 0 ? "next Speed Raid at " FormatTime(speedDue, "HH:mm")
         : "Speed Raid is not started after minute " SPEED_LAST_MIN " while the raid is on"
+    if BossRushReady() {
+        why := "Boss Rush is on" (speedWhy != "Speed Raid is off" ? " (" speedWhy ")" : "")
+        return "bossrush"
+    }
     if cfg["xdim"] = "1" && DimKind() != "xdim" && !XdimNearReset()   ; Extreme on, no run for today's map: the plain Dimension plays, the player is told
         SafeWarnNoRun("xdim")
     if (cfg["dungeon"] = "1" || cfg["xdim"] = "1") && !SafeBanned("dungeon") {
@@ -1519,7 +1535,10 @@ Step() {
     ; виходимо з Infinity на рейд, а ми вже в лобі (видно PLAY): це не бій. 29.10 22:00 і 23:00 бот після LEAVE
     ; у лобі 12 min тиснув Esc-R-Enter - на меню Esc хибно "бачив" ENEMIES LEFT, "липкий" бій не закінчувався
     ; 4.11: also after a dungeon - F3 in the lobby with lastEntered=dungeon "saw" ENEMIES LEFT and waited for the giants there
-    lobbyChk := (lastEntered = "infinity" && goal != "infinity" || lastEntered = "dungeon" || cfg["bossAuto"] = "1" && BossFight()) && (inFight || A_TickCount - lastFight < FIGHT_STICKY)
+    ; 02.12 Boss Rush: the bright arena floor may hide ENEMIES LEFT from the picture - the boss HP bar (a band, never the purple lobby) is a fight too
+    if !inFight && lastEntered = "bossrush" && BossBarSeen()
+        inFight := true
+    lobbyChk := (lastEntered = "infinity" && goal != "infinity" || lastEntered = "dungeon" || lastEntered = "bossrush" || cfg["bossAuto"] = "1" && BossFight()) && (inFight || A_TickCount - lastFight < FIGHT_STICKY)
     ; 11.11 17:05 and 14:08: PLAY / the mode cards were "seen" in the middle of a raid (AUTO ON, boss alive), the raid was cut in pieces,
     ; the bot went for Dimension, found no menu and Safe mode closed the game. The AUTO button exists only inside a run: it is never the lobby.
     autoRun := cfg["bossAuto"] = "1" && BossFight() && RunButtonSeen()
@@ -1591,6 +1610,13 @@ Step() {
     }
     if (lastEntered = "infinity" || lastEntered = "dungeon") && LeaveInfinity()
         return
+    ; 02.12 Boss Rush: results (RETRY / LEAVE), then its own fight - never Fight() / the raid code below
+    if lastEntered = "bossrush" && BossRushResults()
+        return
+    if lastEntered = "bossrush" && (inFight || A_TickCount - lastFight < FIGHT_STICKY) {
+        BossRushFight(inFight)                            ; 02.12 live: also between bosses (no bar) - the deaths are counted there
+        return
+    }
     ; dungeon: the first fight frame starts the recorded route (blocks until it is played); after it the normal fight
     ; goes on if anything is left. Every results screen re-arms it, so a retried run (by the bot or the game) walks again
     ; 17.11 (players: "skills right after Start / after I pressed REPLAY"): started inside a run - the route cannot join it in the
@@ -1707,10 +1733,10 @@ Step() {
         }
         ; час іти в рейд (чи в Speed Raid), а ми в Infinity -> скидаємо персонажів (Esc, R, Enter), поки данж не закінчиться
         infCycle := InfCycleDue()
-        if lastEntered = "infinity" && (goal = "raid" || goal = "speed" && !SpeedWait() || infCycle) {
+        if lastEntered = "infinity" && (goal = "raid" || goal = "speed" && !SpeedWait() || goal = "bossrush" || infCycle) {
             FightCount()
             if A_TickCount - lastReset >= RESET_EVERY {
-                SetStatus("leaving Infinity (" (infCycle && goal = "infinity" ? "run time is up" : goal = "speed" ? "Speed Raid" : "raid") "): Esc-R-Enter")
+                SetStatus("leaving Infinity (" (infCycle && goal = "infinity" ? "run time is up" : goal = "speed" ? "Speed Raid" : goal = "bossrush" ? "Boss Rush" : "raid") "): Esc-R-Enter")
                 ; Roblox пропускає надто короткі натискання, поки меню анімується -> тримаємо кожну клавішу довше
                 HoldKey("Esc")
                 Sleep 1000
@@ -2167,6 +2193,13 @@ Step() {
         Sleep 1500
         return
     }
+    ; 02.12 Boss Rush: the modes menu (DIMENSION or RAID card seen) -> the BOSS RUSH card in the right column
+    if goal = "bossrush" && (FindImg("dimension.png", &x, &y, 260, 880, 620, 990) || FindImg("raid_mode.png", &x, &y, 0, 860, SCR_W, 1000)) && !RunButtonSeen() {
+        if MenuLoadoutWrong(BrLoadout())
+            return
+        BossRushEnter()
+        return
+    }
     if goal = "speed" && FindImg("speed_mode.png", &x, &y, 700, 860, 1300, 1000) {  ; меню режимів: Speed Raid
         if MenuLoadoutWrong(3)
             return
@@ -2238,10 +2271,10 @@ Step() {
         xdimMapNow := ""
         if goal != "raid" && goal != "speed" && cfg["quests"] = "1" && ClaimQuests()   ; not before a raid / Speed Raid: they wait for nobody
             return
-        if goal = "raid" || goal = "infinity" || goal = "dungeon" || goal = "speed" {   ; перед входом - потрібний loadout (Infinity / dungeon - 2)
+        if goal = "raid" || goal = "infinity" || goal = "dungeon" || goal = "speed" || goal = "bossrush" {   ; перед входом - потрібний loadout (Infinity / dungeon - 2)
             if cfg["loadouts"] != "1"
                 CheckLoadoutOnce()                                        ; перемикання вимкнене - лише читаємо, що стоїть
-            EnsureLoadout(goal = "raid" ? 1 : goal = "speed" ? 3 : DimLoadout(goal))
+            EnsureLoadout(goal = "raid" ? 1 : goal = "speed" ? 3 : goal = "bossrush" ? BrLoadout() : DimLoadout(goal))
             if !running
                 return
             ; рейд з чужим loadout - не частіше разу на годину
