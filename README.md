@@ -108,6 +108,7 @@
 
 ## 🩹 Recent fixes
 
+- **Enemies not seen (03.12, players)** - after a game update on 03.12 the bot no longer recognised the ENEMIES LEFT sign, so Curse Dimension, Infinity and other modes stood still. It now also finds the sign by its colours (red letters on the dark diamond).
 - **Raid list (02.12)** - Shinobi Beast Raid added. Halloween Raid, Tengu Raid and Halloween Dimension are hidden (they left the game); if one was picked, the bot uses Divine / Giant.
 - **Running from inside the ZIP (28.11, players)** - started straight from the archive, the bot ran a temporary copy, so settings, logs and updates got lost. Now the Setup check shows a red line and Start is blocked until the archive is extracted.
 - **Recording step count (26.11, players)** - the Dimension page said 125 steps while the Recorder listed 79 for the same run. It now counts the steps the same way as the Recorder.

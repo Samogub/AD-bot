@@ -709,6 +709,32 @@ EnemiesSig() {
     }
     return n < 30 ? "" : (n // 4) "," x0 "," x1 "," (sx // n) "," (sy // n)
 }
+; 03.12 (players, report v0.4.3): since a game update on 03.12 morning enemies_left.png stopped matching (Curse Dimension, Infinity:
+; "ENEMIES LEFT not matched" 47 times, 0 the day before; the letters look the same). Picture-free fallback: the red letters + number
+; on the dark diamond. Box x 1836..1897, y 805..864 (covers the HUD at y 819 and at y 827 on other PCs). Measured: fight 434..465
+; red px with 1670..2930 dark; lobby <= 86 red / 5 dark; menu, loading, results 0 red. A red telegraph floor behind the diamond
+; gives ~1700 red - not counted (the fight stays on through FIGHT_STICKY).
+EnemiesHud(&x, &y, h) {
+    if FindImg("enemies_left.png", &x, &y, h[1] - 12, h[2] - 12, h[1] + 66, h[2] + 38, "*80 *TransFF00FF")
+        return true
+    if !EnemiesByColour()
+        return false
+    x := h[1], y := h[2]
+    return true
+}
+EnemiesByColour() {
+    w := 62, hh := 60, px := GrabPixels(1836, 805, w, hh), red := 0, dk := 0
+    Loop w * hh {
+        c := NumGet(px, (A_Index - 1) * 4, "uint")
+        r := c >> 16 & 0xFF, g := c >> 8 & 0xFF, b := c & 0xFF
+        if r > 170 && g < 120 && b < 120
+            red++
+        else if r < 70 && g < 70 && b < 70
+            dk++
+    }
+    return red >= 300 && red <= 800 && dk >= 1200
+}
+
 ; Скільки px вести мишу на 45° камери. У грі 0.36 (RDP автора) це 205 px; кут пропорційний чутливості, тож px = 205 * 36 / чутливість x100:
 ; 0.05 (основний ПК) - 1476 px, 0.52 (тестувальник) - 142 px.
 CamPx() => Min(8000, Max(20, Round(205 * 36 / Max(1, Num("camSens", 36)))))
@@ -1524,7 +1550,7 @@ Step() {
     ; бій: шукаємо лише червоні літери ENEMIES LEFT (фон ромба напівпрозорий, тому він "прозорий" у картинці)
     ; в еталоні лише насичено-червоні пікселі літер: краї літер змішуються з фоном і різняться від мапи до мапи
     h := ENEMIES_HOME
-    inFight := FindImg("enemies_left.png", &x, &y, h[1] - 12, h[2] - 12, h[1] + 66, h[2] + 38, "*80 *TransFF00FF")
+    inFight := EnemiesHud(&x, &y, h)
         || FindImg("enemies_left.png", &x, &y, b[1], b[2], b[3], b[4], "*80 *TransFF00FF")
     ; 15.11: the player started the raid himself from the lobby: lastEntered was still the Dimension, the bot pressed skills and never Auto
     if inFight && lobbyAt > enteredAt && lastEntered != goal && (goal = "raid" || goal = "speed" || goal = "infinity") {
@@ -1634,7 +1660,7 @@ Step() {
         h := ENEMIES_HOME
         if SeePlay(&px, &py)
             dimArm := 0
-        else if FindImg("enemies_left.png", &px, &py, h[1] - 12, h[2] - 12, h[1] + 66, h[2] + 38, "*80 *TransFF00FF") && !ResultsUp() {
+        else if EnemiesHud(&px, &py, h) && !ResultsUp() {
             dimArm := 0, routeNow := true, routeDone := true, dimRunAt := A_TickCount, dimHandled := false
             Log("ENEMIES LEFT showed after Start - the recorded run starts now")
             RunRoute(DimRoute())
@@ -2714,7 +2740,7 @@ WaitLoaded() {
         }
         ; 3.11 23:00: raid_mode.png matched in the raid itself and the bot stood here 60 s while the fight went on
         h := ENEMIES_HOME
-        if FindImg("enemies_left.png", &x, &y, h[1] - 12, h[2] - 12, h[1] + 66, h[2] + 38, "*80 *TransFF00FF") {
+        if EnemiesHud(&x, &y, h) {
             Log("  already in a fight (ENEMIES LEFT) after " Round((A_TickCount - t0) / 1000, 1) " s - not waiting for the lobby")
             return
         }
@@ -3221,7 +3247,7 @@ RunRoute(route) {
             ; 8.11 13:18:24: right after REPLAY the reload showed PLAY and cancelled the run - not the lobby yet.
             ; Now: PLAY is a cancel only after it was gone once (the loading screen) and came back. Extreme: never (21:16 - a PLAY-like look 4 s after Start in the map cancelled it again).
             RewardsPoll()                                 ; the Extreme crystal card goes out now, not after the next run (RunRoute blocks Step)
-            if hudRun && A_TickCount - xdimStartAt > 3000 && FindImg("enemies_left.png", &px, &py, h[1] - 12, h[2] - 12, h[1] + 66, h[2] + 38, "*80 *TransFF00FF") && !ResultsUp() {
+            if hudRun && A_TickCount - xdimStartAt > 3000 && EnemiesHud(&px, &py, h) && !ResultsUp() {
                 hw := kind = "xdim" ? Num("xdimHudWait", 2000) : 0    ; the simple Dimensions wait dimWait in the block after this loop
                 Log("  " (kind = "xdim" ? "Extreme" : kind) " Dimension: ENEMIES LEFT seen " Round((A_TickCount - xdimStartAt) / 1000, 1) " s after Start / RETRY - the run starts" (hw ? " in " Round(hw / 1000, 1) " s" : ""))
                 Sleep hw
@@ -3251,7 +3277,7 @@ RunRoute(route) {
     }
     while running && !seen && A_TickCount - t0 < 20000 {
         n := MobsCount()
-        hud := (n >= 500 || kind != "giant") && FindImg("enemies_left.png", &px, &py, h[1] - 12, h[2] - 12, h[1] + 66, h[2] + 38, "*80 *TransFF00FF")
+        hud := (n >= 500 || kind != "giant") && EnemiesHud(&px, &py, h)
         strong := kind = "giant" && enteredFresh && n >= 800 ? strong + 1 : 0   ; 11.11: bot started inside a raid (old lastEntered=dungeon) took the raid boss for the giants and played the run
         ok := (hud || strong >= 3) && (!FindImg("play.png", &px, &py, 1500, 800, 1920, 1060) || RunButtonSeen())
             && !FindImg("dimension.png", &px, &py, 260, 880, 620, 990)

@@ -1,2 +1,3 @@
 version 0.4.3
+! Enemies not seen | Game update 03.12: Curse Dimension, Infinity and other modes - ENEMIES LEFT is found by its colours again
 + Boss Rush | New mode on its own Modes tab: 3 bosses, Replay switch, own loadout
