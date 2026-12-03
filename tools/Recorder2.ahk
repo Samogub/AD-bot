@@ -354,7 +354,37 @@ HudSeen() {
         if FileExist(A_ScriptDir "\..\img\" f)
             try if ImageSearch(&x, &y, HUD_BOX[1], HUD_BOX[2], HUD_BOX[3], HUD_BOX[4], "*80 *TransFF00FF " A_ScriptDir "\..\img\" f)
                 return true
-    return false
+    return HudByColour()                                  ; 03.12: the game update broke the pictures - same colour check as the bot
+}
+
+; 03.12 (user: the recorder did not see ENEMIES LEFT in Curse): red text + dark diamond, only pixels inside the diamond
+; (centre 1866,855) - the red Curse floor around it must not count. User's frame: red 397, dark 1914.
+HudByColour() {
+    w := 62, h := 60, sdc := DllCall("GetDC", "ptr", 0, "ptr")
+    mdc := DllCall("CreateCompatibleDC", "ptr", sdc, "ptr")
+    hbm := DllCall("CreateCompatibleBitmap", "ptr", sdc, "int", w, "int", h, "ptr")
+    old := DllCall("SelectObject", "ptr", mdc, "ptr", hbm, "ptr")
+    DllCall("BitBlt", "ptr", mdc, "int", 0, "int", 0, "int", w, "int", h, "ptr", sdc, "int", 1836, "int", 805, "uint", 0x00CC0020)
+    DllCall("SelectObject", "ptr", mdc, "ptr", old)
+    bi := Buffer(40, 0)
+    NumPut("uint", 40, "int", w, "int", -h, "ushort", 1, "ushort", 32, bi)
+    px := Buffer(w * h * 4)
+    DllCall("GetDIBits", "ptr", mdc, "ptr", hbm, "uint", 0, "uint", h, "ptr", px, "ptr", bi, "uint", 0)
+    DllCall("DeleteObject", "ptr", hbm)
+    DllCall("DeleteDC", "ptr", mdc)
+    DllCall("ReleaseDC", "ptr", 0, "ptr", sdc)
+    red := 0, dk := 0
+    Loop w * h {
+        if Abs(Mod(A_Index - 1, w) - 30) + Abs((A_Index - 1) // w - 50) > 47
+            continue
+        c := NumGet(px, (A_Index - 1) * 4, "uint")
+        r := c >> 16 & 0xFF, g := c >> 8 & 0xFF, b := c & 0xFF
+        if r > 170 && g < 120 && b < 120
+            red++
+        else if r < 70 && g < 70 && b < 70
+            dk++
+    }
+    return red >= 300 && red <= 800 && dk >= 1200
 }
 
 ; hud: started by ENEMIES LEFT (the run is marked "; start hud", the bot starts it at the same moment)

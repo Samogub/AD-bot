@@ -723,8 +723,12 @@ EnemiesHud(&x, &y, h) {
     return true
 }
 EnemiesByColour() {
+    ; 03.12 (2nd report, Curse): only pixels inside the dark diamond (centre 1866,855) - the box corners showed the red Curse
+    ; floor (red 1330 > 800, never seen); inside the diamond: red 397, dark 1898 on the player's frame
     w := 62, hh := 60, px := GrabPixels(1836, 805, w, hh), red := 0, dk := 0
     Loop w * hh {
+        if Abs(Mod(A_Index - 1, w) - 30) + Abs((A_Index - 1) // w - 50) > 47
+            continue
         c := NumGet(px, (A_Index - 1) * 4, "uint")
         r := c >> 16 & 0xFF, g := c >> 8 & 0xFF, b := c & 0xFF
         if r > 170 && g < 120 && b < 120

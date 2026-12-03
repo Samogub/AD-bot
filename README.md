@@ -108,6 +108,9 @@
 
 ## 🩹 Recent fixes
 
+- **Red floors, Curse / Death Dimension (03.12, players)** - the colour check of ENEMIES LEFT also counted the red floor around the sign, so on Curse and Death the bot often did not see the enemies and the recorded run never started. It now looks only inside the dark diamond.
+- **Recorder (03.12)** - after the game update the Recorder did not start by ENEMIES LEFT; it now uses the same colour check as the bot.
+- **Send Report (03.12)** - raid win / Discord card pictures no longer push the problem screenshots out of the report.
 - **Enemies not seen (03.12, players)** - after a game update on 03.12 the bot no longer recognised the ENEMIES LEFT sign, so Curse Dimension, Infinity and other modes stood still. It now also finds the sign by its colours (red letters on the dark diamond).
 - **Raid list (02.12)** - Shinobi Beast Raid added. Halloween Raid, Tengu Raid and Halloween Dimension are hidden (they left the game); if one was picked, the bot uses Divine / Giant.
 - **Running from inside the ZIP (28.11, players)** - started straight from the archive, the bot ran a temporary copy, so settings, logs and updates got lost. Now the Setup check shows a red line and Start is blocked until the archive is extracted.
