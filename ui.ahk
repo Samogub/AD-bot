@@ -459,11 +459,22 @@ SetupRun() {
     for it in setupRes
         Log("setup check: " it.state " - " it.name (it.fix != "" ? " (" it.fix ")" : ""))
     ; 11.11: the screen as it was when the check ran: one fixed file (overwritten by the next check), Send_Report.bat always packs it
+    ; 04.12 (user: the shot showed the bot's own Session panel over the game): the bot's windows are hidden for the shot
+    hid := []
+    try {
+        for hw in WinGetList("ahk_pid " ProcessExist())
+            if DllCall("IsWindowVisible", "ptr", hw)
+                hid.Push(hw), DllCall("ShowWindow", "ptr", hw, "int", 0)
+        if hid.Length
+            Sleep 150                                     ; let the screen repaint without them
+    }
     try {
         DirCreate SHOTDIR
         if SaveRegion(SHOTDIR "setup_check.jpg", 0, 0, 1920, 1080) = 0
             Log("  setup check screenshot: " SHOTDIR "setup_check.jpg")
     }
+    for hw in hid
+        try DllCall("ShowWindow", "ptr", hw, "int", 8)    ; SW_SHOWNA: back, without taking the focus
     SetStatus("Setup check done")
 }
 

@@ -906,10 +906,12 @@ SetupChecks(deep := false) {
     }
     if cover > 10                                         ; the r / x skill points are at y 1025: more cover hides them
         Add("The taskbar covers " cover " px of the game", "fail", "Set Display settings > Scale to 100% (then sign out and sign in again), or turn on 'Automatically hide the taskbar'.", "display")
+    ; 04.12 (user: the check said "auto-hide" one time and "do not auto-hide" the other): one rule - up to 10 px (Windows 11
+    ; taskbar = 8 px over the empty bottom edge, the skill points at y 1025 stay free) and auto-hide are both fine
     else if hidden
-        Add("Taskbar hides itself (auto-hide is on)", "warn", "It pops up over the game when the mouse touches the bottom edge and can swallow clicks. If the bot misses clicks: Taskbar settings > turn off 'Automatically hide the taskbar'.", "taskbar")
+        Add("Taskbar hides itself (auto-hide is on)", "ok")
     else if cover > 0
-        Add("The taskbar covers " cover " px of the game", "warn", "Should work. If screens are not recognised: Display settings > Scale: 100%, or auto-hide the taskbar.", "taskbar")
+        Add("Taskbar at the bottom (covers " cover " px of the empty edge - fine)", "ok")
     else if wl = 0 && wt = 0 && wr = A_ScreenWidth
         Add("Taskbar at the bottom", "ok")
     else
@@ -1566,7 +1568,10 @@ Step() {
     ; у лобі 12 min тиснув Esc-R-Enter - на меню Esc хибно "бачив" ENEMIES LEFT, "липкий" бій не закінчувався
     ; 4.11: also after a dungeon - F3 in the lobby with lastEntered=dungeon "saw" ENEMIES LEFT and waited for the giants there
     ; 02.12 Boss Rush: the bright arena floor may hide ENEMIES LEFT from the picture - the boss HP bar (a band, never the purple lobby) is a fight too
-    if !inFight && lastEntered = "bossrush" && BossBarSeen()
+    ; 04.12 (player report 22:19): a white skill flash in the fight matched PLAY + dimension.png -> "lobby", the menu branch looked
+    ; for the BOSS RUSH card, put Boss Rush off for 10 min and the results got LEAVE instead of RETRY. The bar seen = never lobby / menu.
+    brBar := lastEntered = "bossrush" && BossBarSeen()
+    if !inFight && brBar
         inFight := true
     lobbyChk := (lastEntered = "infinity" && goal != "infinity" || lastEntered = "dungeon" || lastEntered = "bossrush" || cfg["bossAuto"] = "1" && BossFight()) && (inFight || A_TickCount - lastFight < FIGHT_STICKY)
     ; 11.11 17:05 and 14:08: PLAY / the mode cards were "seen" in the middle of a raid (AUTO ON, boss alive), the raid was cut in pieces,
@@ -1575,7 +1580,7 @@ Step() {
     if lobbyChk && (autoOff || autoRun) {
         if A_TickCount - skipLogAt > 60000
             skipLogAt := A_TickCount, Log("lobby check skipped: AUTO button visible (" (autoRun ? "raid" : "Infinity") ")")
-    } else if lobbyChk && SeePlay(&px, &py) {
+    } else if lobbyChk && !brBar && SeePlay(&px, &py) {
         if inFight || A_TickCount - lastFight < FIGHT_STICKY - 1000
             SetStatus("lobby (PLAY visible) - not a fight, not pressing Esc-R-Enter")
         inFight := false
@@ -2224,7 +2229,7 @@ Step() {
         return
     }
     ; 02.12 Boss Rush: the modes menu (DIMENSION or RAID card seen) -> the BOSS RUSH card in the right column
-    if goal = "bossrush" && (FindImg("dimension.png", &x, &y, 260, 880, 620, 990) || FindImg("raid_mode.png", &x, &y, 0, 860, SCR_W, 1000)) && !RunButtonSeen() {
+    if goal = "bossrush" && !brBar && (FindImg("dimension.png", &x, &y, 260, 880, 620, 990) || FindImg("raid_mode.png", &x, &y, 0, 860, SCR_W, 1000)) && !RunButtonSeen() {
         if MenuLoadoutWrong(BrLoadout())
             return
         BossRushEnter()

@@ -108,6 +108,9 @@
 
 ## 🩹 Recent fixes
 
+- **Boss Rush left the fight (04.12, player)** - a white flash of the boss attack looked like PLAY and the modes menu, so the bot "left" the fight, paused Boss Rush for 10 min and pressed LEAVE instead of RETRY. Now the boss HP bar on screen means a fight; the results are not read while the fight HUD is up, and a skill that does not fire is skipped after 1.2 s (was 2.5 s).
+- **Setup check, taskbar (04.12)** - one rule now: the Windows 11 taskbar over the empty bottom edge (up to 10 px) and auto-hide are both fine. The check screenshot no longer shows the bot's own windows.
+- **Send Report (04.12)** - up to 30 problem screenshots and 5 old daily logs; a zip over 19 MB drops the oldest pictures.
 - **Red floors, Curse / Death Dimension (03.12, players)** - the colour check of ENEMIES LEFT also counted the red floor around the sign, so on Curse and Death the bot often did not see the enemies and the recorded run never started. It now looks only inside the dark diamond.
 - **Recorder (03.12)** - after the game update the Recorder did not start by ENEMIES LEFT; it now uses the same colour check as the bot.
 - **Send Report (03.12)** - raid win / Discord card pictures no longer push the problem screenshots out of the report.

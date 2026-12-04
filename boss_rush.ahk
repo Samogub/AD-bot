@@ -17,6 +17,7 @@ BR_MENU_COL := [1190, 250, 350, 720]     ; right column of the modes menu (cards
 BR_MENU_CLOSE := [1497, 201]
 BR_RES_BOX := [450, 730, 1150, 120]      ; RETRY / LEAVE (the same results panel as Dimension)
 
+brNoMenu := 0              ; 04.12: menu branch with no menu words in a row (a fight flash) - after 3 the normal 10 min pause
 brDue := 0                 ; A_TickCount before which Boss Rush is not entered (no tickets / window failed)
 brOff := false             ; Replay off: one run done - no Boss Rush until the next Start
 brBoss := false, brDown := 0, brGoneAt := 0, brSeenAt := 0, brWalked := false
@@ -92,15 +93,26 @@ BrNewRun() {
 
 ; modes menu is open: the BOSS RUSH card (right column, OCR) -> window -> Start. Returns true when it acted.
 BossRushEnter() {
-    global brDue
+    global brDue, brNoMenu
     SetStatus("Boss Rush: looking for the card")
     Sleep 700                                             ; the menu is still sliding in (Speed Raid: clicks were ignored)
-    b := BR_MENU_COL, cy := 0
-    for ln in OcrRegion(b, true)
+    if BossBarSeen()                                      ; 04.12: a white skill flash in the fight looked like the menu
+        return false
+    b := BR_MENU_COL, cy := 0, menuText := false
+    for ln in OcrRegion(b, true) {
         if RegExMatch(ln[2], "i)BOSS\s*RU") {
             cy := b[2] + ln[1]
             break
         }
+        if RegExMatch(ln[2], "i)RAID|DIMENS|INFINI|SPEED|TOWER|MODE")
+            menuText := true
+    }
+    if !cy && !menuText && ++brNoMenu <= 3 {              ; no menu words at all: not the modes menu - no click, no 10 min pause (3 times max)
+        Log("  Boss Rush: the menu was not really open - no card search")
+        Sleep 1500
+        return true
+    }
+    brNoMenu := 0
     if !cy {
         Log("  modes menu: BOSS RUSH card not found - trying again in 10 min")
         Screenshot("br_menu")
@@ -164,6 +176,8 @@ BossRushResults() {
         return up
     at := A_TickCount
     if BossBarSeen()
+        return up := false
+    if EnemiesHud(&ex, &ey, ENEMIES_HOME) && !FindImg("leave.png", &ex, &ey, 1000, 680, 1450, 840, "*110 *TransFF00FF")   ; 04.12 (player: "a lot of delay"): the fight HUD is up - no results, no OCR pause in the fight
         return up := false
     txt := OcrRegion(BR_RES_BOX)
     if !(up := RegExMatch(txt, "i)retry|leave") > 0)
@@ -278,14 +292,14 @@ BrBigSkill() {
                 fired := true
                 break
             }
-        } until A_TickCount - t0 > 2500 || !running
+        } until A_TickCount - t0 > 1200 || !running       ; 04.12 (player: "a lot of delay"): 2.5 s -> 1.2 s on a skill that does not fire
         if fired {
             FightLog("br " k, "  Boss Rush: " k)
             brNextAt := A_TickCount + Min(Num("brGap", 700), 5000)
         } else {
             skip := k = "5" ? 30000 : 5000
             brSkip[k] := A_TickCount + skip
-            Log("  Boss Rush: " k " did not fire in 2.5 s - skipping it " skip // 1000 " s")
+            Log("  Boss Rush: " k " did not fire in 1.2 s - skipping it " skip // 1000 " s")
         }
         return true
     }
