@@ -240,6 +240,7 @@ lastLoadoutWarn := 0     ; коли востаннє писали УВАГА п�
 pickFails := 0, pickFailHour := "", pickMissAt := 0   ; PickRaidByName: misses of this hour's raid (reset in Start)
 GEM_KEYS := ["raidGems", "speedGems", "dimGems", "xdimGems"], TOKEN_KEYS := ["raidTokens", "speedTokens"]   ; Stats page: all modes together
 raidCountAt := -99999999   ; when a raid was last counted (Start press or results screen)
+runEndAt := -99999999      ; 06.12: raid / Speed Raid results seen (rewards read or LEAVE) - auto_boss.ahk RunButtonSeen
 sess := Map("raids", 0, "raidGems", 0, "raidTokens", 0, "speedRuns", 0, "speedGems", 0, "speedTokens", 0, "infRuns", 0, "dimRuns", 0, "dimGems", 0, "xdimRuns", 0, "xdimGems", 0, "xdimCrys", 0, "dimAcc", 0, "restarts", 0, "bossRuns", 0)   ; підсумок поточного запуску бота
 FIGHT_STICKY := 15000    ; скільки ms після цього ще битися, якщо екран не розпізнано
 lastReset  := 0          ; коли востаннє робили Esc-R-Enter
@@ -2262,6 +2263,12 @@ Step() {
             SpeedLater(600)
             return
         }
+        ; 06.12 (player log 01:45-01:51): the loading screen after a Boss Rush RETRY looked like the modes menu, every RETRY logged
+        ; "DIMENSION not visible", three of them = PROBLEM and Safe mode closed the game in the middle of Boss Rush
+        if lastEntered = "bossrush" && A_TickCount - lastFight < 30000 {
+            SetStatus("Boss Rush: the next run is loading")
+            return
+        }
         if goal != "raid" {                                               ; поза часом рейду у світ рейду не йдемо
             SetStatus("modes menu: DIMENSION not visible, waiting")
             ; player 9.11 21:26: the bot stood here 6 min (the DIMENSION card was not matched) - after 30 s close the menu and look again
@@ -2499,6 +2506,7 @@ SpeedLeave() {
     if !infLootDone && A_TickCount - seenAt < 3000 || A_TickCount - pressAt < 4000
         return true                                       ; rewards are still being read / the click needs time to show
     pressAt := A_TickCount
+    global runEndAt := A_TickCount                        ; 06.12: the run is over - the AUTO button in the lobby is trusted only 15 s
     Log("Speed Raid results: pressing LEAVE")
     SetStatus("Speed Raid results: pressing LEAVE")
     ClickXY(x + 90, y + 24)

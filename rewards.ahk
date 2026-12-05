@@ -46,7 +46,7 @@ CardNumber(x, y) {
 
 ; kind: "raid" / "speed". true = the panel was there (read or not), false = no gem card on the screen
 RewardCards(kind) {
-    global runTokens, tokFromScreen, raidCountAt
+    global runTokens, tokFromScreen, raidCountAt, runEndAt
     ; Group Finder raids start by themselves (no PARTY screen, no Start press), so the raid was never counted: count it here
     if kind = "raid" && A_TickCount - raidCountAt > 20 * 60000 && CardFind("raid_gem_icon.png", &cx, &cy)
         Stat("raids")
@@ -58,6 +58,7 @@ RewardCards(kind) {
     if !CardFind(gemT, &gx, &gy)
         return false
     SetStatus("results: reading rewards")
+    runEndAt := A_TickCount                               ; 06.12: the run is over - the AUTO button in the lobby is trusted only 15 s
     ParkMouse()
     Sleep 1200                                           ; the cards are drawn one by one
     gems := 0, tokens := 0

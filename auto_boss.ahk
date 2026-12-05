@@ -173,7 +173,8 @@ RunButtonSeen() {
     if FindImg("play.png", &ppx, &ppy, 1500, 800, 1920, 1060) {
         if !bothSince
             bothSince := A_TickCount
-        if A_TickCount - bothSince > 120000 {
+        ; 06.12 (player: Speed Raid sat 75 s in the lobby after LEAVE): right after the results (runEndAt) 15 s are enough
+        if A_TickCount - bothSince > (A_TickCount - runEndAt < 300000 ? 15000 : 120000) {
             if !playStuck {
                 playStuck := true
                 Log("WARNING: PLAY and the AUTO button seen together for 2 min - this is the lobby, not a run")
