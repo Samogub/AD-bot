@@ -19,7 +19,7 @@ rem the screen at the time of the last Setup check (fixed name, written by the c
 if exist shots\setup_check.jpg ( if not exist _report\shots mkdir _report\shots & copy /y shots\setup_check.jpg _report\shots\ >nul )
 rem 05.12: + the 2 newest Discord status pictures (the game as it was - a stuck player's report had no picture of the screen) and auto_play_stuck
 rem the newest pictures of a failed loadout switch (Bag open) and of a missing AUTO button: always in the report, even when 10 newer pictures exist
-if exist shots powershell -NoProfile -Command "New-Item -ItemType Directory -Force '_report\shots' | Out-Null; foreach ($t in 'loadout_bag','loadout_list','auto_missing','auto_fail','auto_play_stuck','death_stuck','discord') { Get-ChildItem ('shots\*_' + $t + '.jpg') | Sort-Object LastWriteTime -Descending | Select-Object -First 2 | Copy-Item -Destination '_report\shots' -Force }"
+if exist shots powershell -NoProfile -Command "New-Item -ItemType Directory -Force '_report\shots' | Out-Null; foreach ($t in 'loadout_bag','loadout_list','auto_missing','auto_fail','auto_play_stuck','death_stuck','no_progress','discord') { Get-ChildItem ('shots\*_' + $t + '.jpg') | Sort-Object LastWriteTime -Descending | Select-Object -First 2 | Copy-Item -Destination '_report\shots' -Force }"
 if exist logs powershell -NoProfile -Command "New-Item -ItemType Directory -Force '_report\logs' | Out-Null; Get-ChildItem 'logs\*.log' | Sort-Object LastWriteTime -Descending | Select-Object -First 5 | Copy-Item -Destination '_report\logs'"
 if exist dimension\giant\log.txt copy /y dimension\giant\log.txt _report\dimension_log.txt >nul
 echo version %VER%> _report\version.txt

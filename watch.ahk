@@ -58,6 +58,30 @@ GameFrozen() {
     return ""
 }
 
+; 06.12 (user: "too many stuck cases - add safeguards"): every stuck case so far (lobby with a false AUTO, Reconnect under the bot window,
+; death screen for hours) had one thing in common - no fight (ENEMIES LEFT) and no finished run for a long time. 25 min of that while
+; the bot is not waiting on purpose (all modes off / only the hourly raid and its time has not come) = stuck: picture + Roblox restart.
+; Safe: a raid lasts ~8 min, a Dimension ~1 min, Infinity shows ENEMIES LEFT all the time, and a finished run (Stat) always counts -
+; even when the game breaks the ENEMIES LEFT picture, working runs are never cut.
+NoProgress() {                                            ; progressAt (RaidBot.ahk): last finished run (Stat), Start or restart
+    global progressAt
+    static at := 0
+    if A_TickCount - at < 30000
+        return ""
+    at := A_TickCount
+    g := runGoal
+    if g = "none" || g = "raid" && RaidMin() >= RAID_WINDOW && SecOfHour() < StopSec() {
+        progressAt := A_TickCount                         ; waiting on purpose
+        return ""
+    }
+    last := Max(progressAt, realFightAt)
+    if A_TickCount - last < 25 * 60000
+        return ""
+    progressAt := A_TickCount                             ; the next restart only after another 25 min
+    Screenshot("no_progress")
+    return "no fight and no finished run for 25 min (goal: " g ")"
+}
+
 ; 05.12: the bot's own visible windows (main window, Session panel, HUD strip) as [l, t, r, b]
 OwnRects() {
     out := []

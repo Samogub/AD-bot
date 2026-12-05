@@ -240,6 +240,7 @@ lastLoadoutWarn := 0     ; коли востаннє писали УВАГА п�
 pickFails := 0, pickFailHour := "", pickMissAt := 0   ; PickRaidByName: misses of this hour's raid (reset in Start)
 GEM_KEYS := ["raidGems", "speedGems", "dimGems", "xdimGems"], TOKEN_KEYS := ["raidTokens", "speedTokens"]   ; Stats page: all modes together
 raidCountAt := -99999999   ; when a raid was last counted (Start press or results screen)
+progressAt := 0            ; 06.12: last finished run (Stat), Start or Roblox restart - watch.ahk NoProgress
 runEndAt := -99999999      ; 06.12: raid / Speed Raid results seen (rewards read or LEAVE) - auto_boss.ahk RunButtonSeen
 sess := Map("raids", 0, "raidGems", 0, "raidTokens", 0, "speedRuns", 0, "speedGems", 0, "speedTokens", 0, "infRuns", 0, "dimRuns", 0, "dimGems", 0, "xdimRuns", 0, "xdimGems", 0, "xdimCrys", 0, "dimAcc", 0, "restarts", 0, "bossRuns", 0)   ; підсумок поточного запуску бота
 FIGHT_STICKY := 15000    ; скільки ms після цього ще битися, якщо екран не розпізнано
@@ -495,6 +496,7 @@ BossFight() => lastEntered = "raid" || lastEntered = "speed"
 IntOr0(v) => IsInteger(Trim(v)) ? Integer(Trim(v)) : 0
 
 Stat(name, n := 1) {
+    global progressAt := A_TickCount                      ; 06.12: a finished run = progress (watch.ahk NoProgress)
     m := name = "raids" ? "raid" : name = "dimRuns" || name = "xdimRuns" ? "dungeon" : name = "speedRuns" ? "speed" : name = "bossRuns" ? "bossrush" : ""
     if m != "" && safeStrikes.Has(m)                        ; Safe mode: a finished run = the mode works again, its problems are forgotten
         safeStrikes.Delete(m)
@@ -1008,7 +1010,8 @@ StartupChecks() {
 Start() {
     global running, fightSince, infDrop, curLoadout, loadoutChecked, dimRunAt, dimRetryAt, routeDone, dimHandled, pickFails, pickFailHour, pickMissAt, retryPending, xdimStartAt
     global problemNote, problemNoted, safeBan, safeStrikes, safeLast, safePending, safeWarnKind, xdimMapNow, safePauses, safePauseAt
-    if IsSet(updBusy) && updBusy                          ; UPDATE is copying the new files: no farming on half-replaced files
+    global progressAt := A_TickCount                      ; 06.12: watch.ahk NoProgress counts from Start
+    if IsSet(updBusy) && updBusy                         ; UPDATE is copying the new files: no farming on half-replaced files
         return
     if RunFromArchive() {                                 ; 28.11: never farm from the temp copy of a ZIP - show the red Setup check instead
         Log("START BLOCKED: running from inside the ZIP archive (" A_ScriptDir ")")
@@ -1338,6 +1341,11 @@ Tick() {
         }
         ; 05.12 (player: Leave / Reconnect on screen, the bot waited for hours): the Reconnect window is looked for every 30 s in
         ; every state, not only when the run shows no sign (the blurred game under it still showed the AUTO button)
+        if (np := NoProgress()) != "" {                   ; 06.12: watch.ahk - 25 min without a fight or a finished run
+            Log("STUCK: " np)
+            RestartRoblox(np, , 0)
+            return
+        }
         static dcAt := 0
         if A_TickCount - dcAt > 30000 && A_TickCount - realFightAt > 10000 {   ; ENEMIES LEFT seen just now = connected, no OCR pause
             dcAt := A_TickCount
@@ -4428,6 +4436,7 @@ RestartRoblox(why, mode := "auto", gap := RESTART_GAP) {
     FixGameWindow()
     Log("  Roblox started again in " (A_TickCount - lastRestart) // 1000 " s")
     fightSince := 0, lastFight := 0, portraitSig := "", walkAt := 0, noGameSince := 0
+    global progressAt := A_TickCount                      ; 06.12: watch.ahk NoProgress counts from the restart
     return true
 }
 
