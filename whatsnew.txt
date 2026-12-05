@@ -1,6 +1,6 @@
 version 0.4.3
+! Stuck after a raid | Reconnect window found in every state, a 'death' over 3 min or PLAY + AUTO over 2 min restart / free the bot
 ! Boss Rush | A boss attack flash no longer sends the bot to the lobby (RETRY works), less delay between skills
 ! Red floors | Curse and Death Dimension: ENEMIES LEFT is seen again on red floors, the recorded run starts
-! Recorder | Starts recording by ENEMIES LEFT again after the game update
 ! Enemies not seen | Game update 03.12: Curse Dimension, Infinity and other modes - ENEMIES LEFT is found by its colours again
 + Boss Rush | New mode on its own Modes tab: 3 bosses, Replay switch, own loadout

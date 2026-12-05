@@ -163,10 +163,26 @@ AutoBtnByColour() {
 ; Way out: the colours alone, seen for 10 min with no fight recognised, are not trusted any more (logged once) until they go away -
 ; a wrong colour hit outside a run must not stop the bot for ever.
 RunButtonSeen() {
-    static colSince := 0, distrust := false, lastCall := 0, lastRes := false
+    static colSince := 0, distrust := false, lastCall := 0, lastRes := false, bothSince := 0, playStuck := false
     if A_TickCount - lastCall < 200                       ; called 2-3 times per tick: one look per 0.2 s is enough
         return lastRes
     gap := A_TickCount - lastCall, lastCall := A_TickCount
+    ; 05.12 (player report: stuck 13:08-19:02): after a raid the lobby (PLAY) kept a blurred screen with the AUTO "on" picture - the bot
+    ; waited for the "run" for 6 h. PLAY together with the AUTO button for 2 min without a break = the lobby: the button is not trusted
+    ; until PLAY goes away (a false PLAY inside a real run lasts seconds, not minutes)
+    if FindImg("play.png", &ppx, &ppy, 1500, 800, 1920, 1060) {
+        if !bothSince
+            bothSince := A_TickCount
+        if A_TickCount - bothSince > 120000 {
+            if !playStuck {
+                playStuck := true
+                Log("WARNING: PLAY and the AUTO button seen together for 2 min - this is the lobby, not a run")
+                Screenshot("auto_play_stuck")
+            }
+            return lastRes := false
+        }
+    } else
+        bothSince := 0, playStuck := false
     if AutoOffVisible() || AutoOnVisible()
         return lastRes := true
     if AutoBtnByColour() = "" {

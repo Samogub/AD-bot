@@ -31,11 +31,17 @@ GameFrozen() {
     y += 60, h -= 60                                      ; below the bot's own strip at the top
     if w < 100 || h < 100
         return ""
-    px := GrabPixels(x, y, w, h), s := ""
+    px := GrabPixels(x, y, w, h), s := "", own := OwnRects()
     Loop 12 {                                             ; 24 x 12 points, colour of each
         r := (h * (2 * A_Index - 1)) // 24
-        Loop 24
-            s .= NumGet(px, (r * w + (w * (2 * A_Index - 1)) // 48) * 4, "uint") & 0xFFFFFF ","
+        Loop 24 {
+            c := (w * (2 * A_Index - 1)) // 48
+            ; 05.12 (player stuck 6 h under the Reconnect window): the bot's own window over the game (its log changes every
+            ; second) made the picture "move" - points under the bot's windows are not looked at
+            if InRects(own, x + c, y + r)
+                continue
+            s .= NumGet(px, (r * w + c) * 4, "uint") & 0xFFFFFF ","
+        }
     }
     if !RegExMatch(s, "[1-9]") {                          ; all black = Windows gives no picture (RDP minimised), a restart does not help
         sig := "", since := 0
@@ -50,6 +56,45 @@ GameFrozen() {
         return "the game picture has not changed for 3 min"
     }
     return ""
+}
+
+; 05.12: the bot's own visible windows (main window, Session panel, HUD strip) as [l, t, r, b]
+OwnRects() {
+    out := []
+    try for hw in WinGetList("ahk_pid " ProcessExist()) {
+        if !DllCall("IsWindowVisible", "ptr", hw)
+            continue
+        rc := Buffer(16, 0)
+        if DllCall("GetWindowRect", "ptr", hw, "ptr", rc)
+            out.Push([NumGet(rc, 0, "int"), NumGet(rc, 4, "int"), NumGet(rc, 8, "int"), NumGet(rc, 12, "int")])
+    }
+    return out
+}
+InRects(rects, x, y) {
+    for r in rects
+        if x >= r[1] && x < r[3] && y >= r[2] && y < r[4]
+            return true
+    return false
+}
+; hides the bot's windows that lie over box [x, y, w, h] (an OCR of the game must not read the bot), returns them for OwnShow
+OwnHideOver(b) {
+    hid := []
+    try for hw in WinGetList("ahk_pid " ProcessExist()) {
+        if !DllCall("IsWindowVisible", "ptr", hw)
+            continue
+        rc := Buffer(16, 0)
+        DllCall("GetWindowRect", "ptr", hw, "ptr", rc)
+        l := NumGet(rc, 0, "int"), t := NumGet(rc, 4, "int"), r := NumGet(rc, 8, "int"), bt := NumGet(rc, 12, "int")
+        if r > b[1] && l < b[1] + b[3] && bt > b[2] && t < b[2] + b[4]
+            hid.Push(hw), DllCall("ShowWindow", "ptr", hw, "int", 0)
+    }
+    if hid.Length
+        Sleep 120
+    return hid
+}
+OwnShow(hid) {
+    for hw in hid
+        try DllCall("ShowWindow", "ptr", hw, "int", 8)    ; SW_SHOWNA: back without the focus
 }
 
 Heartbeat() {

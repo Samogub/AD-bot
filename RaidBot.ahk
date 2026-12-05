@@ -1335,6 +1335,16 @@ Tick() {
             RestartRoblox(frozen, , 0)
             return
         }
+        ; 05.12 (player: Leave / Reconnect on screen, the bot waited for hours): the Reconnect window is looked for every 30 s in
+        ; every state, not only when the run shows no sign (the blurred game under it still showed the AUTO button)
+        static dcAt := 0
+        if A_TickCount - dcAt > 30000 && A_TickCount - realFightAt > 10000 {   ; ENEMIES LEFT seen just now = connected, no OCR pause
+            dcAt := A_TickCount
+            if Disconnected() {
+                RestartRoblox("connection lost (Reconnect window)", , RESTART_GAP_DC)
+                return
+            }
+        }
         if !WinActive(GAME) {
             WinActivate GAME
             Sleep 300
@@ -1748,7 +1758,7 @@ Step() {
                 raidShotDone := true
             }
             if inFight && autoOnLogged && RespawnScreen()      ; 14.11: the countdown at the start of a raid looks the same - before Auto is on, keep pressing it
-                SetStatus("death: waiting for respawn (Auto stays on)")
+                DeathWait()                                   ; 05.12: over 3 min = not a death (Reconnect / stuck) - restart
             else {
                 if A_TickCount - fightSince > 500                 ; 14.11 (player: "~15 s until Auto is pressed"): was 2 s
                     AutoEnsure()
@@ -1785,7 +1795,7 @@ Step() {
         ; Infinity with the game's Auto: no skills, AOE, turns or walks - only keep Auto on (as in the raid)
         if lastEntered = "infinity" && cfg["infGameAuto"] = "1" {
             if inFight && autoOnLogged && RespawnScreen()      ; 14.11: the countdown at the start of a raid looks the same - before Auto is on, keep pressing it
-                SetStatus("death: waiting for respawn (Auto stays on)")
+                DeathWait()                                   ; 05.12: over 3 min = not a death (Reconnect / stuck) - restart
             else {
                 if inFight && A_TickCount - fightSince > 500             ; 14.11: was 2 s (players: Auto pressed late)
                     AutoEnsure()
@@ -2761,7 +2771,9 @@ WaitLoaded() {
 
 ; вікно обриву з'єднання Roblox: текст у центрі екрана містить Disconnected / Reconnect / Retry / Error Code
 Disconnected() {
+    hid := OwnHideOver(DISCONNECT_BOX)                    ; 05.12: the bot's window over the centre hid the Reconnect window from the OCR
     txt := OcrRegion(DISCONNECT_BOX)
+    OwnShow(hid)
     if RegExMatch(txt, DISCONNECT_RE) {
         Log("  connection lost, on screen: " StrReplace(Trim(txt), "`n", " | "))
         return true
@@ -4530,6 +4542,20 @@ SameColor(x, y, color, tol) {
     c := Integer(PixelGetColor(x, y))
     return Abs((c >> 16 & 0xFF) - (color >> 16 & 0xFF)) <= tol && Abs((c >> 8 & 0xFF) - (color >> 8 & 0xFF)) <= tol
         && Abs((c & 0xFF) - (color & 0xFF)) <= tol
+}
+
+; 05.12 (player stuck 6 h on "death: waiting for respawn"): a respawn takes ~10 s - the same "death" for 3 min is something else
+DeathWait() {
+    static since := 0, last := 0
+    if A_TickCount - last > 5000                          ; a new death (the status was not shown in the last 5 s)
+        since := A_TickCount
+    last := A_TickCount
+    SetStatus("death: waiting for respawn (Auto stays on)")
+    if A_TickCount - since > 180000 {
+        since := A_TickCount
+        Screenshot("death_stuck")
+        RestartRoblox(Disconnected() ? "connection lost (Reconnect window)" : "death screen for 3 min", , RESTART_GAP_DC)
+    }
 }
 
 ; відлік "Respawn in N" угорі по центру: обабіч напису дві тонкі білі лінії на висоті y=85..86
