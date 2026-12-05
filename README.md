@@ -108,6 +108,7 @@
 
 ## 🩹 Recent fixes
 
+- **Lobby wait after a raid (06.12, player)** - the pink raid-world floor read as the AUTO button colours, so the bot waited 2 min in the lobby before going on. With PLAY on screen the AUTO colours alone are trusted only 15 s now.
 - **Boss Rush restart, Speed Raid lobby (06.12, player)** - the loading screen after a Boss Rush RETRY looked like the modes menu; three of them made Safe mode restart Roblox in the middle of Boss Rush. Now a Boss Rush fight in the last 30 s means "the next run is loading". After Speed Raid / raid results the AUTO look-alike in the lobby is trusted only 15 s (the bot sat there ~75 s).
 - **Stuck after a raid (05.12, player)** - after a raid the game showed the Reconnect window (or a blurred screen) with the AUTO button still visible, and the bot waited for hours on "death: waiting for respawn". Now the Reconnect window is checked every 30 s in every state (the bot's own window is hidden for that read), a "death" over 3 min restarts Roblox, PLAY together with AUTO for 2 min counts as the lobby, and the freeze watch ignores the bot's own window.
 - **Boss Rush left the fight (04.12, player)** - a white flash of the boss attack looked like PLAY and the modes menu, so the bot "left" the fight, paused Boss Rush for 10 min and pressed LEAVE instead of RETRY. Now the boss HP bar on screen means a fight; the results are not read while the fight HUD is up, and a skill that does not fire is skipped after 1.2 s (was 2.5 s).

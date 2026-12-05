@@ -170,21 +170,25 @@ RunButtonSeen() {
     ; 05.12 (player report: stuck 13:08-19:02): after a raid the lobby (PLAY) kept a blurred screen with the AUTO "on" picture - the bot
     ; waited for the "run" for 6 h. PLAY together with the AUTO button for 2 min without a break = the lobby: the button is not trusted
     ; until PLAY goes away (a false PLAY inside a real run lasts seconds, not minutes)
-    if FindImg("play.png", &ppx, &ppy, 1500, 800, 1920, 1060) {
+    pic := AutoOffVisible() || AutoOnVisible()
+    ; 06.12 (player: Speed Raid sat 75 s in the lobby after LEAVE; later 4 x 2 min "stuck at lobby"): the pink raid-world floor read
+    ; as the AUTO colours. With PLAY on screen and no ENEMIES LEFT for 15 s: colours only (no AUTO picture) or right after the results
+    ; (runEndAt) = 15 s; the AUTO picture itself = 2 min
+    if FindImg("play.png", &ppx, &ppy, 1500, 800, 1920, 1060) && A_TickCount - realFightAt > 15000 {
         if !bothSince
             bothSince := A_TickCount
-        ; 06.12 (player: Speed Raid sat 75 s in the lobby after LEAVE): right after the results (runEndAt) 15 s are enough
-        if A_TickCount - bothSince > (A_TickCount - runEndAt < 300000 ? 15000 : 120000) {
+        limit := pic && A_TickCount - runEndAt > 300000 ? 120000 : 15000
+        if A_TickCount - bothSince > limit {
             if !playStuck {
                 playStuck := true
-                Log("WARNING: PLAY and the AUTO button seen together for 2 min - this is the lobby, not a run")
+                Log("WARNING: PLAY and the AUTO button (" (pic ? "picture" : "colours") ") seen together for " limit // 1000 " s - this is the lobby, not a run")
                 Screenshot("auto_play_stuck")
             }
             return lastRes := false
         }
     } else
         bothSince := 0, playStuck := false
-    if AutoOffVisible() || AutoOnVisible()
+    if pic
         return lastRes := true
     if AutoBtnByColour() = "" {
         colSince := 0, distrust := false
