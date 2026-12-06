@@ -1,6 +1,5 @@
-version 0.4.3
-! Never stuck | 25 min without a fight or a finished run: the bot restarts the game by itself
-! Stuck after a raid | Reconnect window found in every state; the lobby after Speed Raid / raid is left in seconds
-! Boss Rush | No game restart after RETRY, a boss flash no longer sends it to the lobby, less delay
-! Red floors | Curse and Death Dimension: ENEMIES LEFT is seen again on red floors, the recorded run starts
-+ Boss Rush | New mode on its own Modes tab: 3 bosses, Replay switch, own loadout
+version 0.4.4
++ Recorder | Simple view: 4 steps, Test it, Fix a spot, Undo
+! Game behind the browser | After a restart the browser is minimised, so the bot reaches the game
+~ Restart if no RETRY | Counts from the end of the run - long runs are not cut
+~ Dimension card | Cooldown of the old run: ~35% character, 10-15% fruit

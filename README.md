@@ -4,14 +4,14 @@
 
 **Farming bot for Anime Dimensions Simulator (Roblox) that keeps going when Roblox itself fails.**
 
-![version](https://img.shields.io/badge/version-0.4.3-b0449a?style=for-the-badge)
+![version](https://img.shields.io/badge/version-0.4.4-b0449a?style=for-the-badge)
 ![windows](https://img.shields.io/badge/Windows-10%20%2F%2011-1f1f2e?style=for-the-badge&logo=windows)
 ![autohotkey](https://img.shields.io/badge/AutoHotkey-v2-1f1f2e?style=for-the-badge&logo=autohotkey)
 ![screen](https://img.shields.io/badge/screen-1920x1080-1f1f2e?style=for-the-badge)
 
-<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.3.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.3-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.3"></a>
+<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.4.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.4-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.4"></a>
 
-<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.3</code>), so you always know which build you have.</sub>
+<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.4</code>), so you always know which build you have.</sub>
 
 <img src="docs/hero.gif" width="640" alt="AD Bot 0.4.0, HUD 2.0">
 
@@ -23,6 +23,10 @@
 > To download anyway: in Chrome open **Downloads** and press **Keep**; in Windows Defender open **Protection history** and press **Allow**.
 
 > Roblox disconnects, freezes on a teleport, loops a retry screen or just closes? AD/BOT was made for players for whom this happens **all the time**. It notices the problem, restarts the game, joins again and carries on, so your night run does not end at the first crash.
+
+## 🆕 New in 0.4.4
+
+- **A simple Recorder** - the Recorder opens in a simple view: checks (Roblox open, sensitivity set), 4 steps, one big button. After a recording: **Test it** (waits for ENEMIES LEFT, like the bot), **Fix a spot** (press F10 where the run goes wrong - the run plays up to there, then you record only the rest) and **Undo** (brings back the previous run). A small strip at the top shows the timer while it records. The old tools are under **Advanced editing**. Old runs play exactly as before.
 
 ## 🆕 New in 0.4.3
 
@@ -108,6 +112,7 @@
 
 ## 🩹 Recent fixes
 
+- **0.4.4 (06.12)** - after a game restart through the browser, the browser is minimised so the bot reaches the game (it stayed behind it); "Restart if no RETRY" counts from the end of the recorded run, so long Dimension runs are not cut; the Dimension card shows the cooldown of the old run.
 - **Never stuck (06.12)** - one safeguard for any stuck case: 25 min without a fight (ENEMIES LEFT) or a finished run, while the bot is not waiting on purpose for the hourly raid, means stuck - a picture and a Roblox restart.
 - **Lobby wait after a raid (06.12, player)** - the pink raid-world floor read as the AUTO button colours, so the bot waited 2 min in the lobby before going on. With PLAY on screen the AUTO colours alone are trusted only 15 s now.
 - **Boss Rush restart, Speed Raid lobby (06.12, player)** - the loading screen after a Boss Rush RETRY looked like the modes menu; three of them made Safe mode restart Roblox in the middle of Boss Rush. Now a Boss Rush fight in the last 30 s means "the next run is loading". After Speed Raid / raid results the AUTO look-alike in the lobby is trusted only 15 s (the bot sat there ~75 s).
@@ -227,7 +232,7 @@
 
 ## 🚀 How to start
 
-1. **[Download AD Bot 0.4.3](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.3.zip)** and unpack it (folder `AD-bot-0.4.3`). Later versions come with the **UPDATE** button.
+1. **[Download AD Bot 0.4.4](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.4.zip)** and unpack it (folder `AD-bot-0.4.4`). Later versions come with the **UPDATE** button.
 2. Open Roblox, join the game and wait in the lobby.
 3. Run `RaidBot.ahk`. Press **Check now**, fix what it shows, then **Continue** - the main window opens (the small compact window is in **Settings**).
 4. Pick the raid and modes.

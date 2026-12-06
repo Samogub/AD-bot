@@ -34,49 +34,129 @@ mskip := Map(), absSeen := false, ptrWas := "", playDown := Map()             ; 
 mySens := ReadSens()                                      ; Roblox sensitivity x100 (0.36 = 36)
 
 ; ---- window ----
-gw := Gui("+AlwaysOnTop", "Recorder v2")
+; 06.12 (user: "the Recorder is too technical, many players complain"): a simple view first (checks, 4 steps, one big button,
+; the run of this slot with Test / Fix a spot / Undo), the old tools moved to "Advanced editing". While it records, waits or
+; plays, the window hides and a small strip at the top shows the state (the window covered the game; a tall one could cover
+; ENEMIES LEFT, which starts the recording). The log.txt format is not changed: every old run plays as before.
+CW := 520                                                 ; inner width
+gw := Gui("+AlwaysOnTop", "Recorder v2")                  ; the bot finds the Recorder by this title (skill buffer off while recording)
 gw.BackColor := "12101C"
+gw.MarginX := 16, gw.MarginY := 12
 gw.SetFont("s9 cDDDDDD", "Segoe UI")
-Btn("w84", "Rec  F7", (*) => ToggleRec())
-Btn("x+4 w84", "Play  F8", (*) => TogglePlay())
-Btn("x+4 w84", "Stop  F9", (*) => StopPlay())
-Btn("x+4 w84", "Here  F10", (*) => MarkHere())
-Btn("x+4 w84", "Selected", (*) => PlaySelected())
-gw.AddText("xm y+10", "Roblox sensitivity")
-sensEd := gw.AddEdit("x+6 yp-3 w54 Background0A0613 cDDDDDD", FmtSens(mySens))
+; common top: title, slot, sensitivity, Shift Lock, info line
+gw.SetFont("s14 cFFFFFF", "Segoe UI Semibold")
+gw.AddText("x16 y10 w130 h28", "Recorder")
+gw.SetFont("s9 c9A93B8", "Segoe UI")
+slotTx := gw.AddText("x146 y17 w380 h20", "")
+gw.SetFont("s9 cDDDDDD", "Segoe UI")
+gw.AddText("x16 y46 w112 h20", "Roblox sensitivity")
+sensEd := gw.AddEdit("x128 y43 w54 Background0A0613 cDDDDDD", FmtSens(mySens))
 sensEd.OnEvent("LoseFocus", (*) => CommitSens())
-gw.AddText("x+14 yp+3", "Speed %")
-spd := gw.AddEdit("x+6 yp-3 w44 Number Background0A0613 cDDDDDD", "100")
-info := gw.AddText("xm y+6 w520 c8F88AA", "")
-gw.AddText("xm y+2 w520 cE0B04A", "For a stable run record with the keyboard only. Better not to use the mouse.")   ; 17.11: mouse turns replay differently every time
-lv := gw.AddListView("xm y+6 w520 r18 Background12101C cDDDDDD", ["#", "Time s", "Wait ms", "Action", "Key", "Hold ms"])
-lv.ModifyCol(1, 40), lv.ModifyCol(2, "70 Right"), lv.ModifyCol(3, "70 Right"), lv.ModifyCol(4, 110), lv.ModifyCol(5, 110), lv.ModifyCol(6, "70 Right")
-lv.OnEvent("DoubleClick", (ctl, row) => row && EditRow(row))
-lv.OnEvent("Click", LvClick)                              ; own double-click check: NM_DBLCLK did not always reach us
-Btn("xm y+6 w78", "Wait -100", (*) => AddSleep(-100))
-Btn("x+4 w78", "Wait +100", (*) => AddSleep(100))
-Btn("x+4 w70", "+ Wait", (*) => InsertPause())
-Btn("x+4 w70", "+ Key", (*) => InsertKey())
-Btn("x+4 w60", "Edit", (*) => (r := lv.GetNext()) ? EditRow(r) : Say("select a row first"))
-Btn("x+4 w60", "Delete", (*) => DeleteRows())
-Btn("xm y+6 w84", "Save", (*) => Save())
-Btn("x+4 w84", "Export", (*) => ExportRun())
-Btn("x+4 w84", "Import", (*) => ImportRun())
-Btn("x+4 w84", "Folder", (*) => Run('explorer.exe "' (dir != "" ? RTrim(dir, "\") : ROOT) '"'))
-Btn("x+4 w96", "Run = my sens", (*) => TagRun())
-shotsCb := gw.AddCheckbox("x+14 yp+4 -Theme Background12101C cDDDDDD", "Screenshots")
 ; 21.11 (user): Shift Lock players - every mouse move and Shift are recorded (off = only moves with the right button, no Shift)
 slOn := IniRead(INI, "ui", "recShiftLock", "0") = "1"
-slCb := gw.AddCheckbox("x+10 yp -Theme Background12101C cDDDDDD" (slOn ? " Checked" : ""), "Shift Lock")
+slCb := gw.AddCheckbox("x200 y46 -Theme Background12101C cDDDDDD" (slOn ? " Checked" : ""), "I play with Shift Lock")
 slCb.OnEvent("Click", SetShiftLock)
 SetShiftLock(c, *) {
     global slOn := c.Value = 1
     IniWrite(slOn ? "1" : "0", INI, "ui", "recShiftLock")
 }
-status := gw.AddText("xm y+8 w520", "")
+info := gw.AddText("x16 y70 w" CW " h18 c8F88AA", "")
+Y0 := 96                                                  ; the views start here
+
+; -- simple view --
+vS := []
+vS.Push(chkGame := gw.AddText("x16 y" Y0 " w" CW " h18", ""))
+vS.Push(chkSens := gw.AddText("x16 y" Y0 + 20 " w" CW " h18", ""))
+vS.Push(gw.AddText("x16 y" Y0 + 40 " w" CW " h18 cF2C46B", "!  Use the keyboard only - mouse turns replay differently every time"))
+vS.Push(gw.AddText("x16 y" Y0 + 66 " w" CW " h1 0x10"))   ; line
+stepTx := ["Stand at the spawn of the dimension",
+    "Press F7. Recording starts by itself when ENEMIES LEFT shows",
+    "Play the run to the end",
+    "Press F7 again. It is saved by itself"]
+for i, t in stepTx {
+    vS.Push(gw.AddText("x16 y" Y0 + 54 + i * 24 " w22 h20 Center 0x200 Background3B2F6E cCFC6FF", i))
+    vS.Push(gw.AddText("x46 y" Y0 + 56 + i * 24 " w" CW - 30 " h20", t))
+}
+gw.SetFont("s12 cFFFFFF", "Segoe UI Semibold")
+vS.Push(bigBtn := gw.AddText("x16 y" Y0 + 184 " w" CW " h44 Center 0x200 Background7B5CF0", "Start recording  ·  F7"))
+bigBtn.OnEvent("Click", (*) => ToggleRec(true))
+gw.SetFont("s10 cDDDDDD", "Segoe UI Semibold")
+vS.Push(runHead := gw.AddText("x16 y" Y0 + 242 " w" CW " h20", ""))
+gw.SetFont("s9 c9A93B8", "Segoe UI")
+vS.Push(runSub := gw.AddText("x16 y" Y0 + 263 " w" CW " h34", ""))
+gw.SetFont("s9 cDDDDDD", "Segoe UI")
+vS.Push(btnTest := Btn("x16 y" Y0 + 300 " w166", "Test it in the game  ·  F8", (*) => TestRun()))
+vS.Push(btnFix := Btn("x+11 yp w166", "Fix a spot", (*) => ShowView("fix")))
+vS.Push(btnUndo := Btn("x+11 yp w166", "Undo (previous run)", (*) => UndoRun()))
+gw.SetFont("s9 cF2C46B", "Segoe UI")
+vS.Push(warnTx := gw.AddText("x16 y" Y0 + 332 " w" CW " h48",
+    "Worked once? Let the bot play it for 10+ minutes and watch. Lag, FPS, the map and Roblox itself "
+    "change how a run plays. It is 100% possible (the built-in Giant run works) - it can take a few tries."))
+gw.SetFont("s9 cDDDDDD", "Segoe UI")
+vS.Push(gw.AddText("x16 y" Y0 + 388 " w40 h20", "Note"))
+vS.Push(noteEd := gw.AddEdit("x56 y" Y0 + 385 " w" CW - 40 " Background0A0613 cDDDDDD", ""))
+noteEd.OnEvent("LoseFocus", (*) => SaveNote())
+vS.Push(Btn("x16 y" Y0 + 416 " w120", "Import file", (*) => ImportRun()))
+vS.Push(Btn("x+8 yp w120", "Export file", (*) => ExportRun()))
+vS.Push(Btn("x+8 yp w120", "Folder", (*) => OpenDir()))
+vS.Push(Btn("x+8 yp w136", "Advanced editing", (*) => ShowView("adv")))
+
+; -- fix a spot view --
+vF := []
+fixSteps := ["Test it (F8) and press F10 right where it goes wrong - or click that step in the list",
+    "The selected step and everything after it is recorded again",
+    "Press Re-record from here at the spawn: when ENEMIES LEFT shows, the run plays up to that step, beeps, then you play (F7 = stop)"]
+for i, t in fixSteps {
+    vF.Push(gw.AddText("x16 y" Y0 + (i - 1) * 34 " w22 h20 Center 0x200 Background3B2F6E cCFC6FF", i))
+    vF.Push(gw.AddText("x46 y" Y0 + 2 + (i - 1) * 34 " w" CW - 30 " h32", t))
+}
+vF.Push(Btn("x16 y" Y0 + 386 " w200", "Re-record from here", (*) => FixFrom()))
+vF.Push(Btn("x+8 yp w160", "Test it  ·  F8", (*) => TestRun()))
+vF.Push(Btn("x+8 yp w144", "Back", (*) => ShowView("simple")))
+
+; -- advanced view (the old Recorder) --
+vA := []
+vA.Push(Btn("x16 y" Y0 " w84", "Rec  F7", (*) => ToggleRec(true)))
+vA.Push(Btn("x+4 yp w84", "Play  F8", (*) => TogglePlay()))
+vA.Push(Btn("x+4 yp w84", "Stop  F9", (*) => StopPlay()))
+vA.Push(Btn("x+4 yp w84", "Here  F10", (*) => MarkHere()))
+vA.Push(Btn("x+4 yp w84", "Selected", (*) => PlaySelected()))
+vA.Push(gw.AddText("x16 y" Y0 + 32 " w60 h20", "Speed %"))
+vA.Push(spd := gw.AddEdit("x76 y" Y0 + 29 " w44 Number Background0A0613 cDDDDDD", "100"))
+vA.Push(gw.AddText("x134 y" Y0 + 32 " w" CW - 230 " h20 cE0B04A", "For a stable run record with the keyboard only."))   ; 17.11: mouse turns replay differently every time
+lv := gw.AddListView("x16 y" Y0 + 56 " w" CW " h320 Background12101C cDDDDDD", ["#", "Time s", "Wait ms", "Action", "Key", "Hold ms"])
+lv.ModifyCol(1, 40), lv.ModifyCol(2, "70 Right"), lv.ModifyCol(3, "70 Right"), lv.ModifyCol(4, 120), lv.ModifyCol(5, 110), lv.ModifyCol(6, "70 Right")
+lv.OnEvent("DoubleClick", (ctl, row) => row && view = "adv" && EditRow(row))
+lv.OnEvent("Click", LvClick)                              ; own double-click check: NM_DBLCLK did not always reach us
+vA.Push(Btn("x16 y" Y0 + 384 " w78", "Wait -100", (*) => AddSleep(-100)))
+vA.Push(Btn("x+4 yp w78", "Wait +100", (*) => AddSleep(100)))
+vA.Push(Btn("x+4 yp w70", "+ Wait", (*) => InsertPause()))
+vA.Push(Btn("x+4 yp w70", "+ Key", (*) => InsertKey()))
+vA.Push(Btn("x+4 yp w60", "Edit", (*) => (r := lv.GetNext()) ? EditRow(r) : Say("select a row first")))
+vA.Push(Btn("x+4 yp w60", "Delete", (*) => DeleteRows()))
+vA.Push(Btn("x16 y" Y0 + 414 " w84", "Save", (*) => Save()))
+vA.Push(Btn("x+4 yp w84", "Export", (*) => ExportRun()))
+vA.Push(Btn("x+4 yp w84", "Import", (*) => ImportRun()))
+vA.Push(Btn("x+4 yp w84", "Folder", (*) => OpenDir()))
+vA.Push(Btn("x+4 yp w96", "Run = my sens", (*) => TagRun()))
+vA.Push(shotsCb := gw.AddCheckbox("x" CW - 70 " y" Y0 + 32 " -Theme Background12101C cDDDDDD", "Screenshots"))
+vA.Push(Btn("x16 y" Y0 + 444 " w" CW, "Back to the simple view", (*) => ShowView("simple")))
+
+; -- common bottom --
+status := gw.AddText("x16 y" Y0 + 450 " w" CW " h18 c9A93B8", "")
+keysTx := gw.AddText("x16 y" Y0 + 470 " w" CW " h18 Center c6F6890", "F7 record   ·   F8 test   ·   F9 stop   ·   F10 mark a spot")
 gw.OnEvent("Close", (*) => ExitApp())
 OnExit(AfterPlay)                                         ; closed (or restarted by the bot) in the middle of a replay
-gw.Show("x" (A_ScreenWidth - 560) " y40")
+
+; the small strip at the top while recording / waiting / playing (the window itself hides then)
+pg := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80020", "Recorder strip")   ; layered + transparent: clicks go through it to the game
+DllCall("SetLayeredWindowAttributes", "ptr", pg.Hwnd, "uint", 0, "uchar", 235, "uint", 2)
+pg.BackColor := "1B1530"
+pg.SetFont("s11 cFFFFFF", "Segoe UI Semibold")
+pgTx := pg.AddText("x14 y8 w452 h22 Center", "")
+stripOn := false
+view := "simple", justSaved := false, mouseCnt := 0, playArmed := false, fixRow := 0
+
 argDir := A_Args.Length && DirExist(A_Args[1]) ? RTrim(A_Args[1], "\") "\" : ""
 if argDir != "" {                                         ; opened from the bot: its Dimension run
     if !Load(argDir)
@@ -84,6 +164,104 @@ if argDir != "" {                                         ; opened from the bot:
 } else
     OpenLast()
 UpdateInfo()
+ShowView(IniRead(INI, "ui", "recView", "simple") = "adv" ? "adv" : "simple", true)
+SetTimer(Refresh, 250)
+
+; one view visible; the list is shared by Fix a spot (small) and Advanced (with its tools)
+ShowView(v, first := false) {
+    global view := v
+    for c in vS
+        c.Visible := v = "simple"
+    for c in vF
+        c.Visible := v = "fix"
+    for c in vA
+        c.Visible := v = "adv"
+    lv.Visible := v != "simple"
+    if v = "fix" {
+        lv.Move(16, Y0 + 104, CW, 274)
+        if !lv.GetNext() && steps.Length
+            lv.Modify(Max(1, steps.Length // 2), "Select Vis Focus")
+    } else if v = "adv"
+        lv.Move(16, Y0 + 56, CW, 320)
+    bottom := v = "simple" ? Y0 + 446 : v = "fix" ? Y0 + 418 : Y0 + 476
+    status.Move(, bottom), keysTx.Move(, bottom + 20)
+    try IniWrite(v = "adv" ? "adv" : "simple", INI, "ui", "recView")
+    Refresh()
+    if first
+        gw.Show("x" (A_ScreenWidth - CW - 50) " y40 AutoSize")
+    else if WinExist("ahk_id " gw.Hwnd) && DllCall("IsWindowVisible", "ptr", gw.Hwnd)
+        gw.Show("AutoSize NA")
+}
+
+; slot name, checks, the run card, the big button and the strip - every 250 ms
+Refresh() {
+    global stripOn
+    busy := rec || armed || playing || playArmed
+    if busy {
+        tx := armed || playArmed ? "Waiting for ENEMIES LEFT...   F7 / F9 = cancel"
+            : rec ? "●  REC  " Format("{:.1f}", (NowMs() - recStart) / 1000) " s   ·   F7 = stop and save"
+            : "▶  Playing " curRow " / " steps.Length "   ·   F9 = stop   ·   F10 = mark this spot"
+        if pgTx.Value != tx
+            pgTx.Value := tx
+        if !stripOn {
+            stripOn := true
+            gw.Hide()
+            pg.Show("x" (A_ScreenWidth - 480) // 2 " y6 w480 h38 NA")
+        }
+        return
+    }
+    if stripOn {
+        stripOn := false
+        pg.Hide()
+        gw.Show("AutoSize NA")                                ; the view may have changed while hidden (F10 -> Fix a spot)
+    }
+    sn := dir = "" ? "no run open" : SlotName(dir)
+    if slotTx.Value != sn
+        slotTx.Value := sn
+    if view != "simple"
+        return
+    g := WinExist(GAME)
+    SetChk(chkGame, g, "Roblox window found", "Roblox is not open - start the game first")
+    SetChk(chkSens, mySens, "Sensitivity set (the same number as in Roblox)", "Type your Roblox sensitivity at the top (Settings > Camera)")
+    if steps.Length {
+        len := RunMs() / 1000
+        runHead.Opt(justSaved ? "c7FD8A6" : "cDDDDDD")
+        runHead.Value := justSaved ? "✓  Saved to this slot" : "This slot has a run"
+        runSub.Value := Format("{:.1f}", len) " s · " steps.Length " steps" (NoteText() != "" ? " · " NoteText() : "")
+            . (justSaved && mouseCnt ? "`nMouse used " mouseCnt " times - this part may play differently" : "`nRecording again replaces it - the old one is kept for Undo")
+        bigBtn.Value := "Record again  ·  F7"
+    } else {
+        runHead.Opt("cDDDDDD")
+        runHead.Value := "No run in this slot yet"
+        runSub.Value := "Record one, or Import file a run from a friend"
+        bigBtn.Value := "Start recording  ·  F7"
+    }
+    for c in [btnTest, btnFix, warnTx]
+        c.Visible := steps.Length > 0
+    btnUndo.Visible := Backups().Length > 0
+}
+SetChk(ctl, ok, yes, no) {
+    t := (ok ? "✓  " yes : "✗  " no)
+    if ctl.Value != t
+        ctl.Value := t, ctl.Opt(ok ? "c7FD8A6" : "cFF7B7B"), ctl.Redraw()
+}
+; dimension\giant3 -> "Giant · slot 3", extreme_curse -> "Extreme · Curse"
+SlotName(d) {
+    n := RegExReplace(RTrim(d, "\"), ".*\\")
+    if RegExMatch(n, "i)^extreme_(\w+)$", &m)
+        return "Extreme · " StrTitle(m[1])
+    if InStr(d, "\dimension\") && RegExMatch(n, "i)^([a-z]+?)(\d*)$", &m)
+        return StrTitle(m[1]) " · slot " (m[2] != "" ? m[2] : 1)
+    return "own run"
+}
+; length of the run, ms (a key press row adds its hold)
+RunMs() {
+    t := 0
+    for st in steps
+        t += st.w + (st.k = "kp" ? st.h : 0)
+    return t
+}
+OpenDir() => Run('explorer.exe "' (dir != "" ? RTrim(dir, "\") : ROOT) '"')
 
 ; ---- input capture ----
 gu := Gui()
@@ -106,7 +284,7 @@ ih.OnEnd := (h) => SetTimer(() => h.Start(), -10)
 ih.Start()
 
 F7:: ToggleRec()
-F8:: TogglePlay()
+F8:: view = "adv" ? TogglePlay() : (playing || playArmed ? StopPlay() : TestRun())   ; 06.12: simple view - F8 = Test it (waits for ENEMIES LEFT)
 F9:: StopPlay()
 F10:: MarkHere()
 
@@ -313,11 +491,17 @@ CheckHeld() {
             held.Delete(code), Add("ku", code, GetKeyName(code))
 }
 
-ToggleRec() {
+ToggleRec(fromBtn := false) {
     global rec, dir, shots, held, recStart, steps, recMs, recSens, shown, recPtr, absX, absY, mdx, mdy, mskip, absSeen
     global armed
+    if playArmed {                                            ; F7 while a test / fix waits for ENEMIES LEFT: cancel it
+        StopPlay()
+        return
+    }
     if playing
         return
+    if fromBtn && !rec && WinExist(GAME)                      ; 06.12: the big button took the focus - keys must go to the game
+        WinActivate GAME
     if armed {                                                ; F7 again while waiting: cancel
         armed := false
         SetTimer(ArmTick, 0)
@@ -332,6 +516,7 @@ ToggleRec() {
     }
     if !rec && !HudSeen() {                                   ; 17.11: start at ENEMIES LEFT, like the bot (the map loads in a different time every run)
         armed := true
+        Refresh()
         SetTimer(ArmTick, 50)
         Say("Waiting for ENEMIES LEFT - the recording starts by itself (F7 = cancel)")
         return
@@ -403,6 +588,8 @@ StartStop(hud) {
         shots := 0, recStart := NowMs(), held := Map(), steps := [], recMs := 0, shown := 0, absX := "", absY := "", mdx := 0, mdy := 0, mskip := Map(), absSeen := false
         lv.Delete()
         UpdateInfo()
+        if !hud
+            SoundBeep 1200, 80                                ; 06.12: start / stop are heard (the player looks at the game)
         Say("REC" (hud ? " from ENEMIES LEFT" : "") "...  (F7 = stop)")
     } else {
         DllCall("winmm\timeEndPeriod", "uint", 1)
@@ -410,7 +597,11 @@ StartStop(hud) {
             recPtr := "0 0 0 10"
         Fill()
         Save()
+        global justSaved := true, mouseCnt := MouseUses()
+        SoundBeep 900, 70
+        SoundBeep 700, 90
         Say("REC stopped: " steps.Length " steps -> " dir)
+        Refresh()
     }
 }
 
@@ -524,7 +715,7 @@ KeyLabel(st) {
 Row(st, at) {
     names := Map("mm", "mouse move", "ld", "left down", "lu", "left up", "rd", "right down", "ru", "right up",
         "md", "middle down", "mu", "middle up", "x1d", "side 1 down", "x1u", "side 1 up", "x2d", "side 2 down", "x2u", "side 2 up",
-        "up", "wheel up", "dn", "wheel down", "kd", "key down", "ku", "key up", "kp", "key press", "wait", "WAIT")
+        "up", "wheel up", "dn", "wheel down", "kd", "hold down", "ku", "release", "kp", "press", "wait", "WAIT")
     if st.k = "kd" || st.k = "ku" || st.k = "kp"
         label := KeyLabel(st)
     else if st.k = "wait"
@@ -557,7 +748,7 @@ Selected() {
 ; two clicks on the same row within the system double-click time = edit it
 LvClick(ctl, row) {
     static lastT := 0, lastR := 0
-    if row && row = lastR && A_TickCount - lastT <= DllCall("GetDoubleClickTime") {
+    if view = "adv" && row && row = lastR && A_TickCount - lastT <= DllCall("GetDoubleClickTime") {   ; Fix a spot: a click only picks the step
         lastT := 0
         EditRow(row)
         return
@@ -567,8 +758,13 @@ LvClick(ctl, row) {
 
 ; ---- replay ----
 StopPlay() {
-    global playing
+    global playing, playArmed, armed, fixRow
     playing := false
+    if playArmed || armed {                                   ; 06.12: F9 also cancels a wait for ENEMIES LEFT
+        playArmed := false, armed := false, fixRow := 0
+        SetTimer(PlayArmTick, 0), SetTimer(ArmTick, 0)
+        Say("cancelled")
+    }
 }
 
 TogglePlay() {
@@ -647,13 +843,17 @@ Play(from, to) {
     DllCall("winmm\timeEndPeriod", "uint", 1)
     playing := false
     if markRow {                                              ; F10: show the row, ready for Wait +100
+        if view = "simple"                                    ; 06.12: simple view - straight to Fix a spot with that step picked
+            ShowView("fix")
         lv.Modify(0, "-Select")
         lv.Modify(markRow, "Select Vis Focus")
         lv.Focus()
-        Say("F10 at row " markRow " - press Wait +100 (or select a row a bit higher), then Save")
+        Say(view = "fix" ? "Marked step " markRow " - press Re-record from here (or pick a step a bit earlier)"
+            : "F10 at row " markRow " - press Wait +100 (or select a row a bit higher), then Save")
         markRow := 0
     } else
         Say(i > to ? "replay finished" : "replay stopped at row " i)
+    return i > to                                             ; 06.12: true = played to the end (Fix a spot goes on with the recording)
 }
 
 Do(st, down) {
@@ -852,6 +1052,7 @@ Save() {
     try FileDelete dir "log.txt"
     FileAppend LogText(), dir "log.txt"
     try FileDelete dir "log.partial.txt"
+    Backups(true)                                             ; 06.12: the 10 newest backups stay, older ones go to the Recycle Bin
     UpdateInfo()
     lv.Modify(0, "-Select")
     lv.Modify(1, "Select Vis Focus")
@@ -934,7 +1135,9 @@ Load(folder) {
     r := ParseLog(FileRead(dir "log.txt"))
     steps := r.steps, recSens := r.sens, recPtr := r.ptr, recHud := r.hud, spd.Value := r.speed
     Fill()
-    Say("opened: " dir " (" steps.Length " steps)")
+    global justSaved := false
+    noteEd.Value := ReadNote()
+    Say("opened: " (InStr(dir, "\dimension\") ? SlotName(dir) : dir) " (" steps.Length " steps)")
     return true
 }
 
@@ -971,7 +1174,7 @@ ExportRun() {
     if !(f ~= "i)\.adrun$")
         f .= ".adrun"
     try FileDelete f
-    FileAppend "; adrun 1`n" (k != "" ? "; kind " k "`n" : "") LogText(), f
+    FileAppend "; adrun 1`n" (k != "" ? "; kind " k "`n" : "") (NoteText() != "" ? "; note " NoteText() "`n" : "") LogText(), f, "UTF-8"
     Say("exported: " f)
     try Run('explorer.exe /select,"' f '"')
 }
@@ -999,12 +1202,243 @@ ImportRun() {
         warn .= "This run is for '" m[1] "', the open folder is '" k "'.`n"
     if RegExMatch(txt, "m)^; recording (\d+)x(\d+)", &sz) && (sz[1] != A_ScreenWidth || sz[2] != A_ScreenHeight)
         warn .= "It was recorded on a " sz[1] "x" sz[2] " screen, yours is " A_ScreenWidth "x" A_ScreenHeight ": clicks may land in the wrong place.`n"
-    if warn != "" && MsgBox(warn "`nImport anyway?", "Import run", "YesNo Icon! 262144") != "Yes"
+    ; 06.12: always say what is in the file before it replaces this slot's run
+    t := 0
+    for st in r.steps
+        t += st.w + (st.k = "kp" ? st.h : 0)
+    about := "Run: " Format("{:.1f}", t / 1000) " s, " r.steps.Length " steps"
+        . (RegExMatch(txt, "m)^; kind (\w+)", &km) ? ", for " km[1] : "")
+        . (r.sens != "0" ? ", sensitivity " FmtSens(Integer(r.sens)) : "")
+        . (RegExMatch(txt, "m)^; note (.+)$", &nm) ? "`nNote: " Trim(nm[1]) : "") "`n`n"
+    if MsgBox(about warn (warn != "" ? "`n" : "") "Put it into this slot? The run that is here now is kept for Undo.", "Import run", "YesNo Icon? 262144") != "Yes"
         return
     if dir != "" && FileExist(dir "log.txt")
         FileCopy dir "log.txt", dir "log.before_import_" FormatTime(, "yyyyMMdd_HHmmss") ".txt", 1   ; the run that was here before stays
     steps := r.steps, recSens := r.sens, recPtr := r.ptr, recHud := r.hud, spd.Value := r.speed
     Fill()
     UpdateInfo()
-    Say("imported " steps.Length " steps - Save to keep it (the old run: log.before_import_*.txt)")
+    Save()                                                    ; 06.12: saved at once (the simple view has no Save button; the old run is a backup)
+    if RegExMatch(txt, "m)^; note (.+)$", &nm2)
+        noteEd.Value := Trim(nm2[1]), SaveNote()
+    global justSaved := true, mouseCnt := MouseUses()
+    Say("imported " steps.Length " steps and saved (the old run: Undo)")
+}
+
+; ---- simple view: test, fix a spot, undo, note (06.12) ----
+; Test it: like the bot - a run that starts at ENEMIES LEFT waits for it (at the spawn), then plays from the start
+TestRun() {
+    global playArmed
+    if rec || playing || armed || !steps.Length
+        return
+    CommitSens()
+    if !GameFront()
+        return
+    if recHud && !HudSeen() {
+        playArmed := true
+        SetTimer(PlayArmTick, 50)
+        Say("Test: waiting for ENEMIES LEFT - the run plays from the start then (F9 = cancel)")
+        Refresh()
+        return
+    }
+    Play(1, steps.Length)
+}
+
+PlayArmTick() {
+    global playArmed
+    if !playArmed || rec || playing || !HudSeen()
+        return
+    playArmed := false
+    SetTimer(PlayArmTick, 0)
+    if !GameFront() {                                         ; keys only into the game (it may have been closed while waiting)
+        global fixRow := 0
+        return
+    }
+    SoundBeep 1200, 80
+    if fixRow
+        FixGo()
+    else
+        Play(1, steps.Length)
+}
+
+; Fix a spot: the run plays up to the picked step, then the recording goes on from there (the steps before it stay as they are)
+FixFrom() {
+    global fixRow, playArmed
+    if rec || playing || armed || playArmed
+        return
+    r := lv.GetNext()
+    if r < 2 || r > steps.Length {
+        Say("Pick the step where it goes wrong in the list (not the first one)")
+        return
+    }
+    CommitSens()
+    if Integer("0" spd.Value) != 100 {
+        MsgBox("Set Speed % back to 100 (Advanced editing) before fixing a spot - the new part is recorded at normal speed.", "Recorder", "Icon! 4096")
+        return
+    }
+    if recSens != "" && recSens != "0" && Abs(MoveFactor() - 1) > 0.005 {   ; the old part and the new part must turn the camera alike
+        MsgBox("This run was recorded at sensitivity " FmtSens(Integer(recSens)) ", yours is " FmtSens(mySens) ".`n`nSet the same sensitivity in Roblox and here, then fix the spot - else the old part and the new part turn the camera differently.", "Recorder", "Icon! 4096")
+        return
+    }
+    if MsgBox("Step " r " and everything after it will be recorded again.`n`n"
+        . (recHud ? "Stand at the spawn. When ENEMIES LEFT shows, the run plays up to step " r ", beeps - then it is your turn. F7 = stop and save."
+            : "The run starts playing now, up to step " r ", then it beeps - your turn. F7 = stop and save.")
+        . "`n`nThe run as it is now is kept for Undo.", "Fix a spot", "OKCancel Icon? 4096") != "OK"
+        return
+    if !GameFront()
+        return
+    fixRow := r
+    if recHud && !HudSeen() {
+        playArmed := true
+        SetTimer(PlayArmTick, 50)
+        Say("Fix a spot: waiting for ENEMIES LEFT (F9 = cancel)")
+        Refresh()
+        return
+    }
+    FixGo()
+}
+
+FixGo() {
+    global fixRow
+    r := fixRow
+    if !r
+        return
+    if !Play(1, r - 1) {                                      ; stopped (F9 / F10): nothing changes
+        fixRow := 0
+        Say("Fix a spot cancelled - the run is as it was")
+        return
+    }
+    fixRow := 0
+    SpliceStart(r)
+}
+
+; the recording goes on after step r - 1: the same clock, so the new steps follow the old ones without a gap or a jump
+SpliceStart(r) {
+    global rec, shots, held, recStart, steps, recMs, shown, absX, absY, mdx, mdy, mskip, absSeen
+    if dir != "" && FileExist(dir "log.txt")
+        FileCopy dir "log.txt", dir "log.before_fix_" FormatTime(, "yyyyMMdd_HHmmss") ".txt", 1
+    keep := []
+    Loop r - 1
+        keep.Push(steps[A_Index])
+    ; the replay let go of every key / button still held at step r - 1 (the player then had them up): the run says so too,
+    ; else the bot would hold such a key for the whole rest of the run
+    keys := Map(), btns := Map()
+    for st in keep {
+        if st.k = "kd"
+            keys[st.a] := st.b
+        else if st.k = "ku" && keys.Has(st.a)
+            keys.Delete(st.a)
+        else if st.k ~= "^(l|r|m|x1|x2)d$"
+            btns[SubStr(st.k, 1, -1)] := [st.a, st.b]
+        else if st.k ~= "^(l|r|m|x1|x2)u$" && btns.Has(SubStr(st.k, 1, -1))
+            btns.Delete(SubStr(st.k, 1, -1))
+    }
+    for code, nm in keys
+        keep.Push({w: 0, k: "ku", a: code, b: nm, c: "", s: "", h: 0, t: 0})
+    for b, xy in btns
+        keep.Push({w: 0, k: b "u", a: xy[1], b: xy[2], c: "", s: "", h: 0, t: 0})
+    steps := keep
+    t := RunMs()
+    Fill()
+    DllCall("winmm\timeBeginPeriod", "uint", 1)
+    shots := 0, held := Map(), recMs := t, shown := steps.Length, absX := "", absY := "", mdx := 0, mdy := 0, mskip := Map(), absSeen := false
+    recStart := NowMs() - t
+    rec := true
+    SoundBeep 1500, 150
+    Say("Your turn - play from here. F7 = stop and save")
+    Refresh()
+}
+
+; Undo: the newest backup becomes the run; the current run becomes a backup (Undo again = back)
+UndoRun() {
+    if rec || playing || armed || playArmed || dir = ""
+        return
+    list := Backups()
+    if !list.Length {
+        Say("no older run to bring back")
+        return
+    }
+    b := list[1]
+    RegExMatch(b, "(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)", &m)
+    when := m ? m[3] "." m[2] " " m[4] ":" m[5] : "?"
+    gw.Opt("+OwnDialogs")
+    if MsgBox("Bring back the run saved before " when "?`n`nThe run that is here now is kept - Undo again brings it back.", "Undo", "OKCancel Icon? 4096") != "OK"
+        return
+    ts := FormatTime(, "yyyyMMdd_HHmmss")
+    if FileExist(dir "log.txt")
+        FileMove dir "log.txt", dir "log.before_undo_" ts ".txt", 1
+    FileMove b, dir "log.txt", 1
+    try FileSetTime(A_Now, dir "log.txt")                     ; a running bot reads the run again when its time changes
+    Load(dir)
+    UpdateInfo()
+    Say("previous run is back (" steps.Length " steps)")
+}
+
+; backups of this slot (log.before_rec_ / _import_ / _fix_ / _undo_), newest first; prune: only the 10 newest stay
+Backups(prune := false) {
+    list := []
+    if dir = "" || !DirExist(dir)
+        return list
+    Loop Files dir "log.before_*.txt"
+        if RegExMatch(A_LoopFileName, "(\d{8}_\d{6})", &m)
+            list.Push(m[1] "|" A_LoopFilePath)
+    s := ""
+    for x in list
+        s .= x "`n"
+    s := Sort(RTrim(s, "`n"), "R")
+    list := []
+    for x in StrSplit(s, "`n")
+        if x != ""
+            list.Push(SubStr(x, InStr(x, "|") + 1))
+    if prune
+        while list.Length > 10
+            try FileRecycle(list.Pop())
+            catch
+                break
+    return list
+}
+
+; a short note for this slot (note.txt next to log.txt - the bot never reads it)
+SaveNote() {
+    if dir = ""
+        return
+    t := Trim(StrReplace(StrReplace(noteEd.Value, "`n", " "), "`r"))
+    try FileDelete dir "note.txt"
+    if t != ""
+        try FileAppend t, dir "note.txt", "UTF-8"
+}
+ReadNote() {
+    try return dir != "" && FileExist(dir "note.txt") ? Trim(FileRead(dir "note.txt", "UTF-8")) : ""
+    return ""
+}
+NoteText() => Trim(noteEd.Value)
+
+; input safety: keys only go into a live Roblox window in front
+GameFront() {
+    if !WinExist(GAME) {
+        Say("Open Roblox first - nothing is played without the game")
+        return false
+    }
+    WinActivate GAME
+    if !WinWaitActive(GAME, , 1) {
+        Say("Roblox did not come to the front - click the game once and try again")
+        return false
+    }
+    return true
+}
+
+; how often the mouse was used in the run (clicks, wheel, camera turns) - each may play differently
+MouseUses() {
+    n := 0, prevMm := false
+    for st in steps {
+        if st.k = "mm" {
+            if !prevMm
+                n++
+            prevMm := true
+            continue
+        }
+        prevMm := false
+        if st.k ~= "^(ld|rd|md|x1d|x2d|up|dn)$"
+            n++
+    }
+    return n
 }

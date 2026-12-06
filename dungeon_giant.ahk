@@ -5,12 +5,12 @@
 ; and a picture img\dim_char.png (square, e.g. 128x128; a "?" is shown while the file is missing)
 DIM_CHAR := {
     name: "Speed",
-    text: "Recommended character to use, from ✧SAMOGUB✧.",
-    more: "No Speed? Onihime is a good choice too.",
+    text: "From ✧SAMOGUB✧'s old run - exact stats not remembered, about 35% cooldown.",   ; 06.12 (user): stats card removed - the needed cooldown is written here
+    more: "No Speed? Onihime works too.",
     icon: "dim_char.png",
     ; the fruit used with the run (picture img\dim_fruit.png)
     fruitName: "Fruit (Lv. 30)",
-    fruitText: "Recommended fruit to use, from ✧SAMOGUB✧.",
+    fruitText: "About 10-15% cooldown. Can't clear it? Stats too low - ask others in Discord.",
     fruitIcon: "dim_fruit.png"
 }
 DUNGEON_ROUTE := [

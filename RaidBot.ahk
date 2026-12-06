@@ -388,7 +388,7 @@ if A_Args.Length && A_Args[1] = "fight"                 ; тест бою: ли�
     cfg["fightOnly"] := "1"
 
 ; ------------------------- Interface (see ui.ahk) -------------------------
-#Include boss_rush.ahk              ; 02.12: Boss Rush mode (0.4.3) - before ui.ahk: PickTarget / the HUD read brOff, brDue
+#Include boss_rush.ahk              ; 02.12: Boss Rush mode (TEST version) - before ui.ahk: PickTarget / the HUD read brOff, brDue
 #Include update.ahk                 ; 14.11: UPDATE button (new build on GitHub) - before ui.ahk: the HUD reads its variables at once
 #Include whatsnew.ahk               ; 24.11: "What's new" card after an update - before ui.ahk (its variables are read at start)
 #Include ui.ahk
@@ -1357,6 +1357,8 @@ Tick() {
         if !WinActive(GAME) {
             WinActivate GAME
             Sleep 300
+            if !WinActive(GAME)                                ; 06.12: a browser kept the front - the game stayed behind it
+                GameOverBrowser()
         }
         ; усі координати розраховані на Roblox на весь основний монітор; якщо вікно переїхало
         ; (наприклад, після вимкнення/ввімкнення монітора) - повертаємо його
@@ -3397,6 +3399,10 @@ RunRoute(route) {
     ; log 17.11: results come 1-52 s after an Extreme run; 9 runs waited the whole 10 min with skills - now 3 min after the run ends
     if running && kind = "xdim" && dimRunAt
         dimRunAt := A_TickCount - 600000 + 180000
+    ; 06.12: "Restart if no RETRY" counts from the end of the recorded run - a run longer than the limit (2 min) got Roblox
+    ; restarted the moment it ended, before its results
+    else if running && dimRunAt
+        dimRunAt := A_TickCount
 }
 
 ; The run to play: dimension\giant\log.txt when it is there (edited in the Recorder from the Dimension page; read
@@ -4433,6 +4439,10 @@ RestartRoblox(why, mode := "auto", gap := RESTART_GAP) {
         return false
     }
     Sleep 15000                                          ; гра вантажиться
+    ; 06.12 (player: Roblox opened from the game page but stayed behind the browser, the bot could not reach it): the
+    ; browser the bot maximised for Play is minimised once the game is there
+    try if WinExist(BROWSER) && WinGetMinMax(BROWSER) != -1
+        WinMinimize BROWSER
     FixGameWindow()
     Log("  Roblox started again in " (A_TickCount - lastRestart) // 1000 " s")
     fightSince := 0, lastFight := 0, portraitSig := "", walkAt := 0, noGameSince := 0
@@ -4482,6 +4492,25 @@ FixGameWindow() {
 }
 
 GameSizeOk(cw, ch) => cw = GAME_W && Abs(ch - GAME_H) <= 2
+
+; 06.12 (player: the game window stayed behind the browser that started it, the bot could not bring it up): Windows keeps
+; a front window in front when another program asks for the focus - a browser in front is minimised, then the game comes up.
+; Only browsers: any other window (the player's own work) is left alone.
+GameOverBrowser() {
+    static said := 0
+    try {
+        fg := WinExist("A")
+        exe := fg ? WinGetProcessName("ahk_id " fg) : ""
+        if exe ~= "i)^(chrome|msedge|opera|opera_gx|firefox|brave|vivaldi|browser|yandex)\.exe$" {
+            if A_TickCount - said > 600000
+                said := A_TickCount, Log("  " exe " stays in front of the game - minimising it")
+            WinMinimize "ahk_id " fg
+            Sleep 400
+            WinActivate GAME
+            Sleep 300
+        }
+    }
+}
 
 ; a normal (not maximised) window with the client area of exactly GAME_W x GAME_H at the top left of the screen
 FitGameWindow() {
