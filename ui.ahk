@@ -12,6 +12,7 @@ APP_AUTHOR  := "Samogub"                 ; shown next to the version
 ; preset= in raid.ini [theme] picks one of these; bg, card, field, text, dim, on, off, idle, acc, acc2, hi can be
 ; overridden one by one with 6-digit hex values. acc -> acc2 is the button gradient, hi marks active things.
 THEMES := Map(
+    "silver",   {lite: 0, glow: 0.35, ov: "FFFFFF", bfg: "050506", knob: "050506", bg: "050506", card: "0E0E10", field: "18181B", text: "FFFFFF", dim: "8E8E96", on: "FFFFFF", off: "26262B", idle: "5A5A62", acc: "FFFFFF", acc2: "8C8F9C", hi: "C4C4CC", sb: "050506", g1: "1A1A1E", lin: "8E8E96"},   ; 06.12 the default: black, white and silver (bfg/knob = dark text and knobs on the light buttons)
     "nocturne", {lite: 0, ov: "FFFFFF", bg: "060907", card: "050806", field: "0C110E", text: "E8DCEC", dim: "9D8AA6", on: "B0449A", off: "1A1220", idle: "5A4A66", acc: "B0449A", acc2: "64205A", hi: "E0C4EA", sb: "050806", g1: "3B1A40", lin: "C9A3D6"},
     "cosmos",   {lite: 0, stars: 1, glow: 0.22, ov: "FFFFFF", bg: "010003", card: "05030B", field: "0A0613", text: "DDD6F2", dim: "7A6FA3", on: "A78BFA", off: "130D26", idle: "3E3466", acc: "6A3BD0", acc2: "3F1A94", hi: "BFA0FF", sb: "05030B", g1: "26125C", lin: "6A3BD0"},
     "sakura",   {lite: 1, ov: "8A2F55", bg: "FBEFF3", card: "FFFFFF", field: "F7DCE6", text: "4A2535", dim: "9A6B7C", on: "E0558A", off: "EBCFDA", idle: "C9A3B2", acc: "F28FB4", acc2: "D9578F", hi: "C2336E", sb: "FFFFFF", g1: "FDF3F7", lin: "D9578F"},
@@ -22,12 +23,12 @@ THEMES := Map(
     "ironrose", {lite: 0, ov: "FFFFFF", bg: "060A11", card: "0F171F", field: "19262F", text: "E3EEF0", dim: "7E9BA2", on: "A6D8D8", off: "21313A", idle: "4B6670", acc: "5E8F9B", acc2: "24445A", hi: "AFD8DD", sb: "060A11", g1: "24445A", lin: "5E8F9B"},
     "author",   {lite: 0, ov: "FFFFFF", bg: "08080A", card: "131316", field: "202024", text: "ECECEF", dim: "9A9AA2", on: "CFCFD8", off: "2E2E34", idle: "5E5E66", acc: "7B7D8A", acc2: "3E3F4A", hi: "E4E2EC", sb: "08080A", g1: "2E2E34", lin: "7B7D8A"})
 RAIDS_READY := " divine sungomi tiger dual monke esper combat shinobi "   ; 02.12: halloween, tengu hidden (left the game, code kept)   ; raids that can be picked (Group Finder finds them by name)
-THEME_ORDER := ["nocturne", "cosmos", "sakura", "midnight", "aurora", "metallic", "ironrose", "ember", "author"]
-THEME_TITLES := Map("nocturne", "Nocturne", "cosmos", "Cosmos", "author", "Graphite", "midnight", "Midnight Sakura", "metallic", "Metallic", "ironrose", "Iron Rose")          ; shown instead of the capitalised key
+THEME_ORDER := ["silver", "nocturne", "cosmos", "sakura", "midnight", "aurora", "metallic", "ironrose", "ember", "author"]
+THEME_TITLES := Map("silver", "Silver", "nocturne", "Nocturne", "cosmos", "Cosmos", "author", "Graphite", "midnight", "Midnight Sakura", "metallic", "Metallic", "ironrose", "Iron Rose")          ; shown instead of the capitalised key
 
 ThemeName() {
-    name := IniRead(INI, "theme", "preset", "nocturne")
-    return THEMES.Has(name) ? name : "nocturne"
+    name := IniRead(INI, "theme", "preset", "silver")
+    return THEMES.Has(name) ? name : "silver"
 }
 
 ThemeLoad() {
@@ -38,6 +39,8 @@ ThemeLoad() {
         o.%k% := RegExMatch(v, "^[0-9A-Fa-f]{6}$") ? v : base.%k%
     }
     o.lite := base.lite
+    o.bfg := base.HasOwnProp("bfg") ? base.bfg : "FFFFFF"      ; text on the accent buttons (dark on light buttons)
+    o.knob := base.HasOwnProp("knob") ? base.knob : "FFFFFF"   ; the knob of a switch that is on
     o.stars := base.HasOwnProp("stars") ? base.stars : 0     ; twinkling stars over the backdrop
     o.glow := base.HasOwnProp("glow") ? base.glow : 1        ; strength of the backdrop glows
     return o
@@ -54,9 +57,9 @@ SetTheme(name) {
 
 ; HUD 2.0 one-time migration: old default theme -> Nocturne
 if IniRead(INI, "ui", "hud2", "") = "" {
-    IniWrite "nocturne", INI, "theme", "preset"
+    IniWrite "silver", INI, "theme", "preset"
     IniWrite "1", INI, "ui", "hud2"
-    Log("ui: theme migrated cosmos -> nocturne")
+    Log("ui: theme migrated cosmos -> silver")
 }
 
 C := ThemeLoad()
@@ -1133,11 +1136,11 @@ Btn(x, y, w, h, label, id, fn, primary := false, icon := "", off := false) {
     }
     if hot
         FillRR(x, y, w, h, 14, C.ov, 26)
-    fg := primary ? "FFFFFF" : C.text
+    fg := primary ? C.bfg : C.text
     if icon != "" {
         tw := TxW(label, "ui", 14, 1)
         x0 := x + (w - (22 + 8 + tw)) / 2
-        Tx(icon, "icon", 16, 0, primary ? "FFFFFF" : C.hi, x0, y, 22, h, 1)
+        Tx(icon, "icon", 16, 0, primary ? C.bfg : C.hi, x0, y, 22, h, 1)
         Tx(label, "ui", 14, 1, fg, x0 + 30, y, tw + 12, h)
     } else
         Tx(label, "ui", 14, 1, fg, x, y, w, h, 1)
@@ -1158,7 +1161,7 @@ Chip(x, y, w, h, label, on, id, fn, off := false) {
     }
     if IsHot(id)
         FillRR(x, y, w, h, 12, C.ov, 24)
-    Tx(label, "ui", 14, 1, on ? "FFFFFF" : C.dim, x, y, w, h, 1)
+    Tx(label, "ui", 14, 1, on ? C.bfg : C.dim, x, y, w, h, 1)
     Hit(x, y, w, h, id, fn)
 }
 
@@ -1177,7 +1180,7 @@ DrawSwitch(x, y, on) {
         GradRR(x, y, 46, 26, 13, C.acc, 255, C.acc2, 255)
     else
         FillRR(x, y, 46, 26, 13, C.off)
-    Dot(on ? x + 23 : x + 3, y + 3, 20, on ? "FFFFFF" : "C4CADB")
+    Dot(on ? x + 23 : x + 3, y + 3, 20, on ? C.knob : "C4CADB")
 }
 
 ToggleRow(x, y, w, label, desc, key, off := false) {
@@ -1409,7 +1412,7 @@ UiShots() {
     UiRender(true)
     setupRan := false, setupRes := []
     saveC := C                                           ; the light theme (contrast check)
-    o := {stars: 0, glow: 1}
+    o := {stars: 0, glow: 1, bfg: "FFFFFF", knob: "FFFFFF"}
     for k, v in THEMES["sakura"].OwnProps()
         o.%k% := v
     C := o
@@ -1718,7 +1721,7 @@ PlanRow2(x, y, w, h, no, name, sub, key, page, lk) {
         FillRR(x + 4, y + 2, w - 8, h - 4, 12, C.ov, 12)
     a := lk ? 120 : 255
     FillRR(x + 16, y + 9, 24, 24, 7, on ? C.on : C.field, lk ? 120 : 255)
-    Tx(no, "head", 13, 1, on ? "FFFFFF" : C.dim, x + 16, y + 9, 24, 24, 1, a)
+    Tx(no, "head", 13, 1, on ? C.bfg : C.dim, x + 16, y + 9, 24, 24, 1, a)
     nw := TxW(name, "ui", 15, 1) + 4
     Tx(name, "ui", 15, 1, lk ? C.idle : C.text, x + 54, y, nw + 8, h, 0, a)
     Tx(sub, "ui", 12, 0, C.dim, x + 54 + nw + 12, y, Max(40, w - 54 - nw - 12 - 90), h, 0, lk ? 120 : 255)
@@ -1732,7 +1735,7 @@ PlanRow2(x, y, w, h, no, name, sub, key, page, lk) {
         GradRR(x + w - 66, y + 8, 46, 26, 13, C.acc, 255, C.acc2, 255)
     } else
         FillRR(x + w - 66, y + 8, 46, 26, 13, C.field)
-    Dot(on ? x + w - 43 : x + w - 63, y + 11, 20, on ? "FFFFFF" : "6B6678")
+    Dot(on ? x + w - 43 : x + w - 63, y + 11, 20, on ? C.knob : "6B6678")
     Hit(x + w - 76, y + 2, 62, h - 4, "pt_" key, FlipKey.Bind(key))
 }
 
@@ -2168,7 +2171,7 @@ StatsDisarm() {
 ; Settings page (HUD 2.0): theme tiles, then two columns of rows (sound/music/files | compact window)
 PageSettings() {
     Tx("THEME", "ui", 11, 1, C.dim, CX, CY, 200, 18)
-    n := THEME_ORDER.Length, gap := 8, sw := 78
+    n := THEME_ORDER.Length, gap := 8, sw := Min(78, (CWD - gap * (n - 1)) // n)
     cur := FrzGet("theme", ThemeName)
     for i, name in THEME_ORDER {
         t := THEMES[name]
@@ -2182,8 +2185,8 @@ PageSettings() {
         if IsHot(id)
             FillRR(x, y, sw, 76, 14, C.ov, 18)
         Tx(THEME_TITLES.Get(name, StrUpper(SubStr(name, 1, 1)) SubStr(name, 2)), "ui", 9, 1, name = cur ? C.hi : C.dim, x, y + 58, sw, 16, 1)
-        if name = "nocturne"                               ; the author's default
-            Tx("Author's pick", "ui", 10, 1, C.hi, x, y + 80, sw, 14, 1)
+        if name = "silver"                                 ; the author's default
+            Tx("Author's pick", "ui", 10, 1, C.hi, x - gap, y + 80, sw + 2 * gap, 14, 1)
         Hit(x, y, sw, 76, id, SetTheme.Bind(name))
     }
     cw := (CWD - 24) // 2, lx := CX, rx := CX + cw + 24, y0 := CY + 150
@@ -2395,8 +2398,8 @@ DrawHeader2() {
         GradRR(gx, gy, 120, 40, 20, C.lite ? C.hi : C.acc, 255, C.acc2, 255)
     if IsHot("run")
         FillRR(gx, gy, 120, 40, 20, "FFFFFF", 30)
-    Tx(running ? "STOP" : "START", "ui", 14, 1, "FFFFFF", gx, gy, 94, 40, 1)
-    Tx(running ? "F2" : "F1", "mono", 10, 1, "FFFFFF", gx + 92, gy, 24, 40, 1, 190)
+    Tx(running ? "STOP" : "START", "ui", 14, 1, C.bfg, gx, gy, 94, 40, 1)
+    Tx(running ? "F2" : "F1", "mono", 10, 1, C.bfg, gx + 92, gy, 24, 40, 1, 190)
     Hit(gx, gy, 120, 40, "run", ToggleRun)
     for b in [["min", 924, 0xE921], ["close", 956, 0xE8BB]] {
         if IsHot(b[1])
@@ -2553,7 +2556,7 @@ Sw2(x, y, w, on, id, fn, lk := false) {
     }
     if IsHot(id)
         FillRR(sx, sy, 46, 26, 13, C.ov, 22)
-    Dot(sx + 3 + 20 * sv, sy + 3, 20, sv >= 1 ? "FFFFFF" : sv <= 0 ? "C4CADB" : Blend("C4CADB", "FFFFFF", sv))
+    Dot(sx + 3 + 20 * sv, sy + 3, 20, sv >= 1 ? C.knob : sv <= 0 ? "C4CADB" : Blend("C4CADB", C.knob, sv))
     Hit(sx - 8, y + 4, 62, RH2 - 8, id, fn)
 }
 
@@ -2608,7 +2611,7 @@ Seg(x, y, w, items, sel, id, fn, lk := false) {
             StrokeRR(sgx, sy + 3, iw, 28, 8, C.hi, 70)
         } else if IsHot(id "_" i) && !lk
             FillRR(sgx, sy + 3, iw, 28, 8, C.ov, 14)
-        Tx(t, "ui", 13, 1, on ? "FFFFFF" : lk ? C.idle : C.dim, sgx, sy + 3, iw, 28, 1, a)
+        Tx(t, "ui", 13, 1, on ? C.bfg : lk ? C.idle : C.dim, sgx, sy + 3, iw, 28, 1, a)
         if !lk
             Hit(sgx, sy + 3, iw, 28, id "_" i, fn.Bind(i))
         sgx += iw

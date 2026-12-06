@@ -254,7 +254,7 @@ UpdScene(W, H) {
             Tx("✓  " n[1], "ui", 11, 1, "FFFFFF", x, by, bw, 28, 1)
         } else if i = cur {
             GradRR(x, by, bw, 28, 14, a1, 150 + Round(60 * Sin(t * 4)), a2, 200)
-            Tx(n[1], "ui", 11, 1, "FFFFFF", x, by, bw, 28, 1)
+            Tx(n[1], "ui", 11, 1, C.bfg, x, by, bw, 28, 1)
         } else {
             FillRR(x, by, bw, 28, 14, "FFFFFF", 10)
             Tx(n[1], "ui", 11, 0, "6E6886", x, by, bw, 28, 1)
