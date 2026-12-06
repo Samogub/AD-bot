@@ -1,6 +1,6 @@
-version 0.4.4a
-+ Stats for everyone | The bot adds its counters (runs, raids, gems, tokens) to the public stats page - numbers only, no name, no IP
-+ Recorder | Simple view: 4 steps, Test it, Fix a spot, Undo
-! Game behind the browser | After a restart the browser is minimised, so the bot reaches the game
-~ Restart if no RETRY | Counts from the end of the run - long runs are not cut
-~ Dimension card | Cooldown of the old run: ~35% character, 10-15% fruit
+version 0.4.4a
++ Community stats | See how many runs, raids and gems all bots have farmed together on the stats page. Your bot adds its run and loot counts when you press Stop (nothing personal)
++ Recorder | Simple view: 4 steps, Test it, Fix a spot, Undo
+! Game behind the browser | After a restart the browser is minimised, so the bot reaches the game
+~ Restart if no RETRY | Counts from the end of the run - long runs are not cut
+~ Dimension card | Cooldown of the old run: ~35% character, 10-15% fruit

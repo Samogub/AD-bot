@@ -112,7 +112,7 @@
 
 ## 🩹 Recent fixes
 
-- **0.4.4a (06.12)** - the bot sends its farm counters (numbers only) to the public [stats page](https://adbot-stats.adbot-stats.workers.dev/stats) on Stop and with the hourly ping.
+- **0.4.4a (06.12)** - community stats: see how many runs, raids and gems all bots have farmed together on the [stats page](https://adbot-stats.adbot-stats.workers.dev/stats). Your bot adds its run and loot counts when you press Stop (nothing personal).
 - **0.4.4 (06.12)** - after a game restart through the browser, the browser is minimised so the bot reaches the game (it stayed behind it); "Restart if no RETRY" counts from the end of the recorded run, so long Dimension runs are not cut; the Dimension card shows the cooldown of the old run.
 - **Never stuck (06.12)** - one safeguard for any stuck case: 25 min without a fight (ENEMIES LEFT) or a finished run, while the bot is not waiting on purpose for the hourly raid, means stuck - a picture and a Roblox restart.
 - **Lobby wait after a raid (06.12, player)** - the pink raid-world floor read as the AUTO button colours, so the bot waited 2 min in the lobby before going on. With PLAY on screen the AUTO colours alone are trusted only 15 s now.
