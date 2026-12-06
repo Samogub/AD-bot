@@ -308,6 +308,45 @@ BotId() {
     return id
 }
 
+; 06.12 (the user: stats from every bot on the site): the pings also carry the bot's ALL-TIME counters from
+; raid.ini [stats] (runs, gems, tokens...). Only numbers - the site books the growth per day, so a lost send is caught
+; up by the next one (nothing counts twice). Sent on every Stop, and with the hourly ping. Same id, no name, no IP.
+StatsTotals() {
+    q := ""
+    for k in ["dimRuns", "xdimRuns", "raids", "speedRuns", "bossRuns", "infRuns", "raidGems", "speedGems", "dimGems", "xdimGems", "raidTokens", "speedTokens", "xdimCrys", "dimAcc", "restarts"] {
+        v := 0
+        try v := IntOr0(IniRead(INI, "stats", k "Total", "0"))
+        if v > 0
+            q .= "&" k "=" v
+    }
+    return q
+}
+
+; on Stop: send the counters now (async, the window never waits)
+StatsSendNow() {
+    static req := 0, t0 := 0
+    if req
+        return
+    try {
+        req := ComObject("WinHttp.WinHttpRequest.5.1")
+        req.SetTimeouts(5000, 5000, 5000, 5000)
+        req.Open("GET", STATS_URL BotId() StatsTotals(), true)
+        req.Send()
+        t0 := A_TickCount
+        SetTimer(SendWait, 1000)
+    } catch
+        req := 0
+
+    SendWait() {
+        done := false
+        try done := req.WaitForResponse(0)
+        if !done && A_TickCount - t0 < 20000
+            return
+        SetTimer(SendWait, 0)
+        req := 0
+    }
+}
+
 ; checked every minute: the first ping ~1 min after Start, then one per 55 min while running. Asynchronous like UpdateCheck.
 StatsPing() {
     static req := 0, last := 0, t0 := 0
@@ -316,7 +355,7 @@ StatsPing() {
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         req.SetTimeouts(5000, 5000, 5000, 5000)
-        req.Open("GET", STATS_URL BotId(), true)
+        req.Open("GET", STATS_URL BotId() StatsTotals(), true)
         req.Send()
         last := t0 := A_TickCount
         SetTimer(PingWait, 1000)

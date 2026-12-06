@@ -56,7 +56,7 @@
 | ⏱️ **Wait after REPLAY** | Dimension page: set how many seconds Halloween, Death and other recorded Dimensions wait after REPLAY (was a fixed 15 s). |
 | 🎛️ **Recorder 2.0 fixed** | No lost or stuck keys, camera turns recorded over RDP, no camera drift up on clicks, exact 1 ms timing, middle and side mouse buttons, your Windows mouse settings used for the replay. Record your runs again for the best result. |
 | 🔑 **Roblox Sign In page** | If the Roblox app logs itself out, the bot starts the game through your browser instead of waiting on the Sign In page. |
-| 📊 **Bot counter** | While the bot farms, it sends a random number (its id) to the author's counter once an hour, so we can see how many bots run. No name, no account, no game data; no IP is stored. |
+| 📊 **Bot counter + stats** | While the bot farms, it sends its random id once an hour, and on Stop its farm counters (runs, raids, gems, tokens...) to the public [stats page](https://adbot-stats.adbot-stats.workers.dev/stats). No name, no account; no IP is stored. |
 
 ## ✨ New in 0.4.0
 
@@ -112,6 +112,7 @@
 
 ## 🩹 Recent fixes
 
+- **0.4.4a (06.12)** - the bot sends its farm counters (numbers only) to the public [stats page](https://adbot-stats.adbot-stats.workers.dev/stats) on Stop and with the hourly ping.
 - **0.4.4 (06.12)** - after a game restart through the browser, the browser is minimised so the bot reaches the game (it stayed behind it); "Restart if no RETRY" counts from the end of the recorded run, so long Dimension runs are not cut; the Dimension card shows the cooldown of the old run.
 - **Never stuck (06.12)** - one safeguard for any stuck case: 25 min without a fight (ENEMIES LEFT) or a finished run, while the bot is not waiting on purpose for the hourly raid, means stuck - a picture and a Roblox restart.
 - **Lobby wait after a raid (06.12, player)** - the pink raid-world floor read as the AUTO button colours, so the bot waited 2 min in the lobby before going on. With PLAY on screen the AUTO colours alone are trusted only 15 s now.
@@ -165,7 +166,7 @@
 - **New sounds, full window first (14.11, players)** - calmer, quieter button sounds; a new download opens the full window after Setup instead of the compact one.
 - **Version in the folder name (14.11, players)** - the Download link at the top gives a folder named `AD-bot-0.4.1`.
 - **No author runs in the download (14.11)** - the bot no longer ships the author's Giant Dimension runs (Slot 1 and Slot 3), so UPDATE can never put them into your empty slots. Your own recordings are never touched. Giant without a recording uses the built-in route.
-- **Bot counter (14.11)** - the bot sends a random id once an hour while it farms, so the author can see how many bots run. Nothing else is sent.
+- **Bot counter (14.11)** - the bot sends a random id once an hour while it farms, so the author can see how many bots run. Since 0.4.4a it also sends its farm counters (numbers only) for the public stats page.
 - **Raid closed by the bot (14.11)** - after a game update the AUTO button pictures stopped matching, a false lobby sent the bot to the Bag and Safe mode closed the game in the middle of the raid. New pictures, a colour check of the AUTO button and guards on every lobby / menu / restart action fix it.
 - **Auto pressed late** - the raid start countdown was taken for a death screen, and the colour check waited 8 s. Auto is now pressed about 1 s into the run.
 
@@ -249,7 +250,7 @@ After a restart the bot starts the game on a public server. To come back to your
 - Tested on one setup (1920x1080, one account). Other settings can break image matching.
 - The bot uses your mouse and keyboard, so you cannot use the PC while it runs.
 - A disconnect is noticed after about 1.5 minutes.
-- While it farms, the bot sends only a random id (`botId` in raid.ini) once an hour to count running bots. Nothing else is sent; no IP is stored.
+- While it farms, the bot sends a random id (`botId` in raid.ini) once an hour to count running bots, and its farm counters from raid.ini [stats] (runs, raids, gems, tokens...) on Stop and with that ping, for the public stats page. No name, no account; no IP is stored.
 - Automating Roblox games may break the rules of Roblox or the game. **Use at your own risk.**
 
 Found a problem? Run `Send_Report.bat` and send the zip to the author, or open an issue.

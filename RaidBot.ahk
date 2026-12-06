@@ -1069,6 +1069,7 @@ Stop(showSummary := true) {
         SessEnd()
         Log(SessLogLine())
         WebhookPost("**AD Bot** " FormatTime(, "HH:mm") " - stopped. " SessLogLine(), WebhookOk(WebhookUrl()) ? SummaryFile() : "")   ; 20.11: + the Session card
+        try StatsSendNow()                                ; 06.12: the session's counters go to the stats site now
     }
     DllCall("SetThreadExecutionState", "uint", 0x80000000)
     PaintRun()
