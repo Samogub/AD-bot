@@ -55,7 +55,23 @@ RAIDS := Map(
     "esper",     ["", 0, "Esper Raid", "i)Esper"],          ; 24.11 new LIMITED raid, LVL 15+
     "combat",    ["", 0, "Combat Giant Raid", "i)Combat"],  ; 28.11 new LIMITED raid; Shiro, Saiya UI and Cursed Sage left the game
     "shinobi",   ["", 0, "Shinobi Beast Raid", "i)Shinobi"], ; 02.12 new LIMITED raid, LVL 15+ (Halloween / Tengu hidden: ui.ahk RAIDS_READY)
-    "christmas", ["", 0, "Christmas Raid", "i)Christmas|X-?mas|Santa|Winter"]) ; 07.12: prepared before Christmas Update Part 1 (07.12 22:00); hidden until checked in the game (ui.ahk RAIDS_READY)
+    "xmas26",    ["", 0, "Christmas 2026 Raid", "i)Christmas.{0,3}2026|2026\s*Raid"],   ; 08.12 LIMITED, LVL 15+ (Create and Group Finder); Auto, then E R X Z
+    "xmas21",    ["", 0, "Christmas 2021 Raid", "i)Christmas.{0,3}2021|2021\s*Raid"])   ; 08.12 LIMITED, LVL 15+
+; 08.12 (user): new raids unlock with a code said in the YouTube video of the update (each update its own code and GATE_ID).
+; Only a hash of the code is kept here. GATE_HASH empty = no gate (the raids are open).
+GATED_RAIDS := " xmas26 xmas21 "
+GATE_ID    := "xmas2612"
+GATE_VIDEO := "https://youtu.be/9or72ilPE4U"   ; the update video (Christmas Update 2026, 08.12)
+GATE_HASH  := "e6d35dc2"                 ; GateHash of the 3-part code from the video (XXXX-XXXX-XXXX: start, middle, end)
+GateHash(s) {                            ; FNV-1a 32-bit of the code (lower case, letters and digits only)
+    h := 0x811C9DC5
+    ; 08.12: spoken codes are typed both ways - O = 0 and I = L = 1 count as the same character
+    s := StrReplace(StrReplace(StrReplace(RegExReplace(StrLower(s), "[^a-z0-9]"), "o", "0"), "i", "1"), "l", "1")
+    for c in StrSplit(s)
+        h := ((h ^ Ord(c)) * 0x01000193) & 0xFFFFFFFF
+    return Format("{:08x}", h)
+}
+RaidLocked(k) => GATE_HASH != "" && InStr(GATED_RAIDS, " " k " ") && IniRead(INI, "unlock", GATE_ID, "") != GATE_HASH
 ; dungeon (experimental): found in the Create list by name, like a raid without a picture
 DUNGEON := ["", 0, "Giant Dimension", "i)Giant"]
 ; the plain Dimensions to pick (11.11, cards read from the Create list): title, OCR pattern. Only Giant has a built-in run; every other one
@@ -1035,7 +1051,7 @@ Start() {
         return
     }
     if !subDone && !subClosed {                            ; 07.12: the Subscribe card is open (ui.ahk DrawSub): Close or I subscribed first
-        Log("Close the Subscribe card first (Close unlocks in 15 s)")
+        Log("Close the Subscribe card first (or wait: Close appears after 1 min)")
         return
     }
     loadoutChecked := false
@@ -1230,7 +1246,7 @@ ReleaseKeys() {
 ; будь-яка помилка - у лог, без вікна помилки (вікно зупинило б бота до ранку)
 OnError(LogError)
 LogError(e, mode) {
-    Log("ERROR: " e.Message " (" e.What ", line " e.Line ")")
+    Log("ERROR: " e.Message " (" e.What ", line " e.Line ", " (e.HasProp("File") ? StrReplace(e.File, A_ScriptDir "\") : "") ", " (e.HasProp("Extra") ? e.Extra : "") ")")   ; 08.12: file + the variable name
     return 1
 }
 
@@ -2552,13 +2568,16 @@ Screenshot(tag, sx := 0, sy := 0, w := 1920, h := 1080) {            ; = SCR_W x
 }
 
 ; ділянка екрана -> PNG-файл (GDI + GDI+); повертає 0, якщо збережено
-SaveRegion(file, sx, sy, w, h) {
+SaveRegion(file, sx, sy, w, h, hwnd := 0) {           ; hwnd: that window's own picture (PrintWindow), even when covered
     try {
         sdc := DllCall("GetDC", "ptr", 0, "ptr")
         mdc := DllCall("CreateCompatibleDC", "ptr", sdc, "ptr")
         hbm := DllCall("CreateCompatibleBitmap", "ptr", sdc, "int", w, "int", h, "ptr")
         old := DllCall("SelectObject", "ptr", mdc, "ptr", hbm, "ptr")
-        DllCall("BitBlt", "ptr", mdc, "int", 0, "int", 0, "int", w, "int", h, "ptr", sdc, "int", sx, "int", sy, "uint", 0x40CC0020)  ; SRCCOPY | CAPTUREBLT
+        if hwnd
+            DllCall("PrintWindow", "ptr", hwnd, "ptr", mdc, "uint", 2)   ; PW_RENDERFULLCONTENT (browsers draw with the GPU)
+        else
+            DllCall("BitBlt", "ptr", mdc, "int", 0, "int", 0, "int", w, "int", h, "ptr", sdc, "int", sx, "int", sy, "uint", 0x40CC0020)  ; SRCCOPY | CAPTUREBLT
         DllCall("SelectObject", "ptr", mdc, "ptr", old)
         DllCall("DeleteDC", "ptr", mdc)
         DllCall("ReleaseDC", "ptr", 0, "ptr", sdc)

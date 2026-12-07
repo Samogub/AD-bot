@@ -1,5 +1,5 @@
 param([string]$Img, [string]$Out, [switch]$White, [int]$Scale = 3, [switch]$Lines, [int]$Thresh = 215,
-      [string]$Serve, [int]$Parent = 0)
+      [string]$Serve, [int]$Parent = 0, [switch]$UserLang)
 # Розпізнає текст на картинці вбудованим у Windows 10 OCR (Windows.Media.Ocr, англійська) і пише його в $Out.
 # Викликає RaidBot.ahk: лічильник нагород у бою ("Rewards: 24") і числа під іконками нагород рейду.
 # -White: лишити тільки білий текст (числа поверх іконок) - білі пікселі стають чорними на білому тлі.
@@ -22,6 +22,10 @@ try {
         $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
     function Await($op, [Type]$t) { $task = $asTask.MakeGenericMethod($t).Invoke($null, @($op)); $task.Wait(-1) | Out-Null; $task.Result }
     $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new("en-US"))
+    # -UserLang (08.12): the languages of this Windows user (German, Chinese, Hindi...) - the Subscribe check reads the
+    # YouTube page in the player's own language. Everything else stays English.
+    $engineUser = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+    $useUser = $false
     $initError = ""
 } catch {
     $initError = "ERROR " + $_.Exception.Message
@@ -33,7 +37,8 @@ function Recognize([System.Drawing.Bitmap]$bmpIn, [string]$tmp, [bool]$lines, [i
     $stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
     $dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
     $sb = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-    $res = Await ($engine.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])
+    $e = if ($script:useUser -and $engineUser) { $engineUser } else { $engine }
+    $res = Await ($e.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])
     $stream.Dispose()
     if ($lines) {
         return (($res.Lines | ForEach-Object {
@@ -91,6 +96,7 @@ function OcrFile([string]$img, [string]$out, [bool]$white, [int]$scale, [bool]$l
 }
 
 if (-not $Serve) {
+    $script:useUser = $UserLang.IsPresent
     OcrFile $Img $Out $White.IsPresent $Scale $Lines.IsPresent $Thresh
     exit
 }
@@ -113,6 +119,7 @@ while ($true) {
         # ключі - як у командному рядку: -White, -Lines, -Scale N, -Thresh N
         $opt = if ($a.Count -gt 2) { $a[2] -split '\s+' } else { @() }
         $white = $opt -contains '-White'; $lines = $opt -contains '-Lines'; $scale = 3; $thresh = 215
+        $script:useUser = $opt -contains '-UserLang'
         for ($i = 0; $i -lt $opt.Count - 1; $i++) {
             if ($opt[$i] -eq '-Scale') { $scale = [int]$opt[$i + 1] }
             if ($opt[$i] -eq '-Thresh') { $thresh = [int]$opt[$i + 1] }

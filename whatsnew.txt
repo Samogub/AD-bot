@@ -1,6 +1,8 @@
-version 0.4.4a
-+ Community stats | See how many runs, raids and gems all bots have farmed together on the stats page. Your bot adds its run and loot counts when you press Stop (nothing personal)
-+ Recorder | Simple view: 4 steps, Test it, Fix a spot, Undo
-! Game behind the browser | After a restart the browser is minimised, so the bot reaches the game
-~ Restart if no RETRY | Counts from the end of the run - long runs are not cut
-~ Dimension card | Cooldown of the old run: ~35% character, 10-15% fruit
+version 0.4.5
++ Christmas raids | Xmas 26 and Xmas 21 in the raid list (Create or Group Finder). They unlock with the code from the update video
++ Music button | Turn the music on or off right in the sidebar, under Setup
+~ Bot window | No longer stays on top of every window - it goes behind like any app
+~ Subscribe card | Opens the channel, checks the Subscribe button by itself, then I subscribed unlocks
+~ Home video | The Christmas Update video plays on Home (muted, paused while the bot farms)
+~ Silver theme | Black, white and silver - the new default look
+! New badge | Removed from Helper

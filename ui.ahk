@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.4a"                  ; shown under the title
+APP_VERSION := "0.4.5"                  ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -22,7 +22,7 @@ THEMES := Map(
     "ember",    {lite: 0, ov: "FFFFFF", bg: "0D0806", card: "1A1210", field: "2B1D18", text: "F7ECE3", dim: "A58B7C", on: "FFB86B", off: "3D2A23", idle: "6E5347", acc: "EE7A3C", acc2: "B8365A", hi: "FFC48A", sb: "0D0806", g1: "4A1F0C", lin: "EE7A3C"},
     "ironrose", {lite: 0, ov: "FFFFFF", bg: "060A11", card: "0F171F", field: "19262F", text: "E3EEF0", dim: "7E9BA2", on: "A6D8D8", off: "21313A", idle: "4B6670", acc: "5E8F9B", acc2: "24445A", hi: "AFD8DD", sb: "060A11", g1: "24445A", lin: "5E8F9B"},
     "author",   {lite: 0, ov: "FFFFFF", bg: "08080A", card: "131316", field: "202024", text: "ECECEF", dim: "9A9AA2", on: "CFCFD8", off: "2E2E34", idle: "5E5E66", acc: "7B7D8A", acc2: "3E3F4A", hi: "E4E2EC", sb: "08080A", g1: "2E2E34", lin: "7B7D8A"})
-RAIDS_READY := " divine sungomi tiger dual monke esper combat shinobi "   ; 02.12: halloween, tengu hidden (left the game, code kept)   ; raids that can be picked (Group Finder finds them by name)
+RAIDS_READY := " xmas26 xmas21 divine sungomi tiger dual monke esper combat shinobi "   ; 02.12: halloween, tengu hidden (left the game, code kept)   ; raids that can be picked (Group Finder finds them by name)
 THEME_ORDER := ["silver", "nocturne", "cosmos", "sakura", "midnight", "aurora", "metallic", "ironrose", "ember", "author"]
 THEME_TITLES := Map("silver", "Silver", "nocturne", "Nocturne", "cosmos", "Cosmos", "author", "Graphite", "midnight", "Midnight Sakura", "metallic", "Metallic", "ironrose", "Iron Rose")          ; shown instead of the capitalised key
 
@@ -79,7 +79,7 @@ CX0 := CX                                ; base CX: pages are drawn with CX shif
 GdipInit()
 UI_SHOTS := (A_Args.Length && A_Args[1] = "shots") || IniRead(INI, "ui", "uiShots", "0") = "1"   ; hidden key: snapshot test mode
 uiShotFile := ""                         ; set only by UiShots: the frame being drawn is also saved here as PNG
-if !InStr(RAIDS_READY, " " cfg["raidName"] " ")           ; only tested features are active in the public build
+if !InStr(RAIDS_READY, " " cfg["raidName"] " ") || RaidLocked(cfg["raidName"])   ; only tested features are active in the public build; 08.12: a new raid not unlocked yet
     cfg["raidName"] := "divine"
 statsArm := 0                                          ; tick of the first click on "Reset statistics"
 statCache := Map(), statCacheT := 0                    ; Stats page numbers read from the ini, refreshed every 5 s
@@ -93,8 +93,34 @@ setupDone := IniRead(INI, "setup", "done", "0") = "1"   ; the first-run Setup ch
 subDone := IniRead(INI, "setup", "sub", "0") = "1"      ; 07.12 (user): the "Subscribe" card shows on every start until "I subscribed" (honour system, nothing is checked or locked)
 subOpenedAt := 0                         ; tick when "Open the channel" was pressed ("I subscribed" unlocks 4 s later)
 subShownAt := 0, subClosed := false      ; when the card showed this run ("Close" unlocks after SUB_WAIT); closed for this run
-SUB_WAIT := 15000                        ; ms before "Close" on the Subscribe card unlocks (the same wait for everyone)
+SUB_WAIT := 60000                        ; ms before "Close" appears on the Subscribe card (08.12 user: 1 min, no countdown shown)
+; 08.12 (user): the bot checks the subscription itself on the channel page it opened - Windows OCR of that browser window
+; reads the Subscribe button ("Subscribed" / "Ви підписані" / "Вы подписаны" ...). Only that window, only while the card
+; is open, on this PC; nothing is saved or sent. "I subscribed" unlocks when the page says so.
+SUB_DONE_RE := "i)\bSubscribed\b|подписан|підписан|nognucaH|nignucaH|n[o0]gn[uи]caH|Abonniert|Suscrito|Abonné|Inscrito|Iscritto|Subskrybujesz|Abone olundu|已訂閱|已订阅|登録済み|구독중|सदस्यता ली गई|Đã đăng ký|Disubscribe|ติดตามแล้ว|Geabonneerd|Prenumererar|Přihlášeno|Feliratkozva|Εγγεγραμμένος|Abonat|مشترك"   ; "Subscribed" in many languages; Cyrillic also as the English-only OCR reads it ("Вы подписаны" = "nognucaHbl")
+SUB_NOT_RE := "i)\bSubscribe\b|Подписаться|Підписатися|nognucaT|nignucaT|Abonnieren|Suscribirse|S.abonner|Inscrever|Iscriviti|Subskrybuj\b|Abone ol\b|Abonneren|Prenumerera\b"   ; the not-yet button ("Подписаться" = "nognucaTbcR" in the English OCR)
+subVerified := false
 SUB_URL := "https://www.youtube.com/channel/UCVsYkFsYT1mPk0GPUnZfDpA?sub_confirmation=1"
+; 08.12 (user): the bot window is always on top, so it covered the Subscribe button of the YouTube tab it had just opened
+; (and the player clicked the bot instead). Opening a page: the bot (and the dialog that asked) step behind every window;
+; they are on top again once the player clicks the bot.
+webAway := false
+OpenWeb(url, dlg := 0) {
+    global webAway
+    static hooked := false
+    if !hooked
+        OnMessage(0x0006, WebBack), hooked := true          ; WM_ACTIVATE
+    webAway := true
+    for w in [dlg, IsSet(g) ? g : 0]
+        if IsObject(w)
+            try w.Opt("-AlwaysOnTop"), WinMoveBottom("ahk_id " w.Hwnd)
+    try Run(url)
+}
+WebBack(wParam, lParam, msg, hwnd) {
+    global webAway
+    if webAway && (wParam & 0xFFFF) && IsSet(g) && hwnd = g.Hwnd
+        webAway := false
+}
 setupOpen := false                       ; the Setup check opened again from the menu
 setupBanner := "", setupBackSkin := ""   ; yellow plate (what went wrong while the bot ran) and the skin to go back to
 setupRan := false, setupRes := []        ; results of the last Check
@@ -122,7 +148,7 @@ cOpen := " " IniRead(INI, "ui", "cOpen", "") " "         ; open groups of the co
 #Include ui_compact.ahk
 #Include video.ahk                       ; 07.12: the latest channel video on Home (WebView2)
 
-g := Gui("+AlwaysOnTop -Caption -DPIScale", "AD Bot")          ; sizes already include UI_K (DPI)
+g := Gui("-Caption -DPIScale", "AD Bot")   ; 08.12 (user): not always on top - it goes behind other windows like any app          ; sizes already include UI_K (DPI)
 g.BackColor := C.bg
 g.MarginX := 0, g.MarginY := 0
 uiBmp := 0                                                     ; last finished frame (HBITMAP), blitted straight onto the window
@@ -735,11 +761,15 @@ ModeNoteDraw(y, w) {
 }
 
 ; short raid name for chips and the compact picker
-RaidShort(k) => k = "saiya" ? "Saiya UI" : k = "shiro" ? "Infinity Shiro" : k = "divine" ? "Divine" : StrReplace(RAIDS[k][3], " Raid")
+RaidShort(k) => k = "xmas26" ? "Xmas 26" : k = "xmas21" ? "Xmas 21" : k = "saiya" ? "Saiya UI" : k = "shiro" ? "Infinity Shiro" : k = "divine" ? "Divine" : StrReplace(RAIDS[k][3], " Raid")
 
 PickRaid(key) {
     if cfg["raidName"] = key || !InStr(RAIDS_READY, " " key " ")
         return
+    if RaidLocked(key) {                                  ; 08.12: a new raid opens with the code from the update video
+        UnlockRaid(key)
+        return
+    }
     cfg["raidName"] := key
     IniWrite key, INI, "raid", "raidName"
     Log("setting raid = " RAIDS[key][3] " (applies at once)")
@@ -841,6 +871,91 @@ RestartBot() {
 }
 
 ; the player's own private server link: a small window with a text field, saved to raid.ini [raid] serverLink (used from the next restart of Roblox)
+; 08.12 (user): the code window of a new raid. "Watch the video" opens the update video in the player's browser;
+; the right code is remembered in raid.ini [unlock], so it is asked once per update.
+UnlockRaid(key) {
+    ; 08.12 (user: the old window looked cheap): borderless card in the bot's theme colours, rounded, over the bot window
+    W := 560, H := 330
+    dlg := Gui("+AlwaysOnTop -Caption +ToolWindow +Owner" g.Hwnd, RAIDS[key][3] " - unlock")
+    dlg.BackColor := C.card
+    dlg.MarginX := 32, dlg.MarginY := 26
+    dlg.SetFont("s9 c" C.dim, "Segoe UI")
+    dlg.AddText("xm ym w440", "NEW RAID")
+    x := dlg.AddText("x" W - 52 " ym-6 w26 h26 Center +0x200 c" C.dim, Chr(0xE8BB))
+    x.SetFont("s10", "Segoe MDL2 Assets")
+    x.OnEvent("Click", (*) => dlg.Destroy())
+    dlg.SetFont("s20 Bold c" C.text, "Segoe UI")
+    dlg.AddText("xm y+2 w" W - 64, RAIDS[key][3])
+    dlg.SetFont("s10 Norm c" C.dim, "Segoe UI")
+    dlg.AddText("xm y+6 w" W - 64, "Unlocks with the code from the update video on the Samogub channel. It has 3 parts: one at the start, one in the middle, one at the end.")
+    ; 3 boxes, one per part, 4 characters each; typing the 4th jumps to the next box, a pasted full code is split
+    dlg.SetFont("s20 Bold c" C.text, "Consolas")
+    parts := [], bw := (W - 64 - 2 * 16) // 3
+    loop 3 {
+        e := dlg.AddEdit((A_Index = 1 ? "xm y+18" : "x+16 yp") " w" bw " h46 Center Uppercase Limit14 Background" C.field " -E0x200")
+        e.OnEvent("Change", PartChanged.Bind(A_Index))
+        parts.Push(e)
+    }
+    dlg.SetFont("s9 Norm c" C.idle, "Segoe UI")
+    for h in ["START", "MIDDLE", "END"]
+        dlg.AddText((A_Index = 1 ? "xm y+6" : "x+16 yp") " w" bw " Center", h)
+    dlg.SetFont("s10 cFF6B6B", "Segoe UI")
+    note := dlg.AddText("xm y+8 w" W - 64 " h20", "")
+    dlg.SetFont("s11 Bold", "Segoe UI")
+    b1 := dlg.AddText("xm y+6 w" (W - 64 - 16) // 2 " h44 Center +0x200 Background" C.field " c" C.text, "Watch the video")
+    b2 := dlg.AddText("x+16 yp w" (W - 64 - 16) // 2 " h44 Center +0x200 Background" C.acc " c" C.bfg, "Unlock")
+    b1.OnEvent("Click", (*) => OpenWeb(GATE_VIDEO != "" ? GATE_VIDEO : VID_CHANNEL, dlg))
+    b2.OnEvent("Click", TryCode)
+    dlg.OnEvent("Escape", (*) => dlg.Destroy())
+    try {                                                  ; over the middle of the bot window
+        WinGetPos(&gx, &gy, &gw, &gh, "ahk_id " g.Hwnd)
+        dlg.Show("x" gx + (gw - W) // 2 " y" gy + (gh - H) // 2 " w" W " h" H)
+    } catch
+        dlg.Show("w" W " h" H)
+    try WinSetRegion("0-0 w" W " h" H " r24-24", dlg)     ; rounded corners
+    OnMessage(0x0201, DragDlg)                             ; drag the card by any empty spot
+    OnMessage(0x0100, EnterKey)
+    parts[1].Focus()
+    DragDlg(wParam, lParam, msg, hwnd) {
+        try if hwnd = dlg.Hwnd
+            PostMessage(0xA1, 2, , , "ahk_id " dlg.Hwnd)
+    }
+    EnterKey(wParam, lParam, msg, hwnd) {                  ; Enter in a box = Unlock
+        try if wParam = 13 && DllCall("GetAncestor", "ptr", hwnd, "uint", 2, "ptr") = dlg.Hwnd {
+            TryCode()
+            return 0
+        }
+    }
+    PartChanged(i, ctl, *) {
+        v := RegExReplace(StrUpper(ctl.Value), "[^A-Z0-9]")
+        if StrLen(v) > 4 {                                  ; a full code pasted into one box: spread it over the three
+            loop 3
+                parts[A_Index].Value := SubStr(v, (A_Index - 1) * 4 + 1, 4)
+            parts[3].Focus()
+            return
+        }
+        if StrLen(v) = 4 && i < 3
+            parts[i + 1].Focus()
+    }
+    TryCode(*) {
+        code := parts[1].Value parts[2].Value parts[3].Value
+        if StrLen(RegExReplace(code, "[^A-Za-z0-9]")) < 12 {
+            note.Value := "Enter all 3 parts (4 characters each)."
+            return
+        }
+        if GateHash(code) != GATE_HASH {
+            note.Value := "Not this code. It is said in the video."
+            return
+        }
+        IniWrite GATE_HASH, INI, "unlock", GATE_ID
+        Log("unlocked with the video code: " RAIDS[key][3])
+        note.SetFont("c60E080")
+        note.Value := "Unlocked. The new raids are open - thanks for watching!"
+        PickRaid(key)
+        SetTimer(() => dlg.Destroy(), -1800)                 ; the message stays a moment (it shows in the video)
+    }
+}
+
 EditServerLink(*) {
     static dlg := 0
     if dlg {
@@ -1634,27 +1749,33 @@ DrawSub() {
             SetTimer(SubTick, 1000)                       ; redraws the countdown on "Close"
     }
     keep := []
-    for h in hits                                         ; like the Setup card: only minimise and close stay usable
-        if h.id = "min" || h.id = "close"
+    for h in hits                                         ; like the Setup card: only minimise, close and Music stay usable
+        if h.id = "min" || h.id = "close" || h.id = "nav_music" || h.id = "sub_code"
             keep.Push(h)
     hits := keep
     FillRR(0, 62, GW, GH - 62, 2, C.bg, 235)
     FillRR(794, 11, 120, 40, 12, C.bg, 170)
-    w := 660, h := 300, x := (GW - w) // 2, y := 62 + (GH - 62 - h) // 2
+    w := 660, h := 330, x := (GW - w) // 2, y := 62 + (GH - 62 - h) // 2
     FillRR(x, y, w, h, 20, C.bg, 255)
     Glass(x, y, w, h, 20)
     Tx(Chr(0xE734), "icon", 22, 0, C.hi, x + 36, y + 34, 30, 30, 1)
     Tx("AD Bot is free", "head", 24, 1, C.text, x + 76, y + 30, w - 112, 36)
-    TxP("More than 250 people already farm with it. If it helps you, subscribe to the Samogub channel on YouTube: new versions, modes and fixes show up there first.", "ui", 14, C.dim, x + 36, y + 88, w - 72, 72)
+    NavMusic()                                            ; 08.12 (user): music can be turned off before subscribing - drawn over the dim layer
+    TxP("Only 20% of the people who farm with this bot are subscribed to the channel. If it helps you, subscribe to Samogub on YouTube: new versions, modes and fixes show up there first.", "ui", 14, C.dim, x + 36, y + 88, w - 72, 72)
     opened := subOpenedAt != 0
-    ready := opened && A_TickCount - subOpenedAt >= 4000
+    ready := subVerified
     left := Ceil((SUB_WAIT - (A_TickCount - subShownAt)) / 1000)
-    by := y + h - 80
-    TxP(!opened ? "Press Subscribe on the page that opens, then come back here." : ready ? "Thank you! Press 'I subscribed' and this card will not show again." : "One moment...", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
+    by := y + h - 110
+    TxP(!opened ? "Press Subscribe on the page that opens, then wait up to a minute." : ready ? "Thank you! Press 'I subscribed' and this card will not show again." : "Subscribed? Wait up to a minute - the bot checks the channel page by itself.", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
     bw := (w - 72 - 2 * 14) // 3
     Btn(x + 36, by, bw, 48, "Open the channel", "sub_open", SubOpen, !opened, Chr(0xE8A7))
+    ; 08.12 (user): subscribed but the bot cannot see it - Samogub gives a code on Discord
+    cl := "Subscribed, but the bot does not see it? Ask Samogub on Discord for a code"
+    Tx(cl, "ui", 12, 0, IsHot("sub_code") ? C.text : C.dim, x + 36, by + 62, w - 72, 22, 1)
+    Hit(x + 36, by + 62, w - 72, 22, "sub_code", SubCode)
     Btn(x + 36 + bw + 14, by, bw, 48, "I subscribed", "sub_done", SubConfirm, opened, Chr(0xE73E), !ready)
-    Btn(x + 36 + 2 * (bw + 14), by, bw, 48, left > 0 ? "Close (" left ")" : "Close", "sub_close", SubClose, false, "", left > 0)
+    if left <= 0                                          ; 08.12 (user): no countdown - "Close" simply appears after SUB_WAIT
+        Btn(x + 36 + 2 * (bw + 14), by, bw, 48, "Close", "sub_close", SubClose, false, "")
 }
 
 SubTick() {
@@ -1667,9 +1788,167 @@ SubTick() {
 
 SubOpen(*) {
     global subOpenedAt
-    try Run(SUB_URL)
+    OpenWeb(SUB_URL)
     subOpenedAt := A_TickCount
+    SetTimer(SubWatch, 1000)
+    SetTimer(SubFront, 500)
     UiRender(true)
+}
+
+; every 2 s after "Open the channel" (max 10 min): find the browser window on the Samogub channel, read its upper part
+SubWatch() {
+    global subVerified
+    static pillHits := 0
+    if subDone || subClosed || subVerified || A_TickCount - subOpenedAt > 600000 {
+        SetTimer(SubWatch, 0)
+        return
+    }
+    win := 0
+    for h in WinGetList() {
+        t := ""
+        try t := WinGetTitle("ahk_id " h)
+        if InStr(t, "Samogub") && InStr(t, "YouTube") && !DllCall("IsIconic", "ptr", h) {
+            win := h
+            break
+        }
+    }
+    if !win
+        return
+    try WinGetPos(&wx, &wy, &ww, &wh, "ahk_id " win)
+    catch
+        return
+    if ww < 200 || wh < 200
+        return
+    ; 08.12 (user: "subscribed, but the bot does not react"; most PCs have only the English OCR, so "Вы подписаны" was not read).
+    ; Three checks on one picture of the browser window (PrintWindow: other windows over it do not matter), once a second:
+    ; 1) the words, in many languages (Cyrillic also as the English OCR spells it); 2) the not-yet words veto everything;
+    ; 3) the colour of the button under "@Samogub": white / black pill = Subscribe, grey pill = Subscribed - works in any language.
+    hh := Integer(wh * 0.7), txt := "", lines := []
+    try FileDelete OCR2_OUT
+    if SaveRegion(OCR2_IN, 0, 0, ww, hh, win) != 0
+        return
+    OcrCall(OCR2_IN, OCR2_OUT, "-Scale 1 -Lines -UserLang")
+    try txt := FileRead(OCR2_OUT, "UTF-8")
+    handleY := 0
+    for ln in StrSplit(txt, "`n", "`r")
+        if RegExMatch(ln, "^(\d+)	(.*)$", &m) && !handleY && RegExMatch(m[2], "i)@\S*(sam|arn|mog|ogu|gub|ogt)")
+            handleY := Integer(m[1])
+    notYet := RegExMatch(txt, SUB_NOT_RE)
+    byWords := !notYet && RegExMatch(txt, SUB_DONE_RE)
+    pill := handleY ? SubPill(win, ww, hh, handleY) : ""
+    pillHits := !notYet && pill = "sub" ? pillHits + 1 : 0      ; the colour needs 2 reads in a row (1 s), the words only one
+    if byWords || pillHits >= 2 {
+        subVerified := true
+        SetTimer(SubWatch, 0)
+        Log("subscribe card: the channel page shows Subscribed (" (byWords ? "words" : "button colour") ")")
+        try WinActivate("ahk_id " g.Hwnd)
+        UiRender(true)
+    }
+}
+
+; the Subscribe button under the "@Samogub" line (YouTube 2026 layout: ~55-105 px lower): "sub" = a grey pill (dark theme #272727,
+; light #f2f2f2), "unsub" = a white pill on a dark page (#f1f1f1) or a black pill on a light page (#0f0f0f), "" = not sure
+SubPill(win, w, h, y) {
+    y0 := y + 55, y1 := Min(h - 1, y + 105)
+    if y1 <= y0
+        return ""
+    px := WinPixels(win, w, h)
+    if !px
+        return ""
+    white := 0, black := 0, grey := 0, lgrey := 0, n := 0, sum := 0
+    yy := y0
+    while yy <= y1 {
+        xx := 0
+        while xx < w * 0.6 {
+            c := NumGet(px, (yy * w + xx) * 4, "uint"), r := c >> 16 & 0xFF, g2 := c >> 8 & 0xFF, b := c & 0xFF
+            n++, sum += r + g2 + b
+            if Abs(r - g2) < 12 && Abs(g2 - b) < 12 {           ; neutral greys only (the banner and pictures are coloured)
+                v := (r + g2 + b) // 3
+                if v >= 232 && v <= 246
+                    lgrey++
+                if v >= 225
+                    white++
+                else if v <= 24
+                    black++
+                else if v >= 32 && v <= 58
+                    grey++
+            }
+            xx += 2
+        }
+        yy += 2
+    }
+    dark := sum / Max(1, n) / 3 < 110
+    if dark
+        return white > 350 ? "unsub" : grey > 350 ? "sub" : ""
+    return black > 350 ? "unsub" : lgrey > 350 ? "sub" : ""
+}
+
+WinPixels(win, w, h) {                                    ; the window's own picture as BGRA, top-down
+    sdc := DllCall("GetDC", "ptr", 0, "ptr"), mdc := DllCall("CreateCompatibleDC", "ptr", sdc, "ptr")
+    hbm := DllCall("CreateCompatibleBitmap", "ptr", sdc, "int", w, "int", h, "ptr"), old := DllCall("SelectObject", "ptr", mdc, "ptr", hbm, "ptr")
+    DllCall("PrintWindow", "ptr", win, "ptr", mdc, "uint", 2)
+    DllCall("SelectObject", "ptr", mdc, "ptr", old)
+    bi := Buffer(40, 0), NumPut("uint", 40, "int", w, "int", -h, "ushort", 1, "ushort", 32, bi)
+    px := Buffer(w * h * 4)
+    ok := DllCall("GetDIBits", "ptr", mdc, "ptr", hbm, "uint", 0, "uint", h, "ptr", px, "ptr", bi, "uint", 0)
+    DllCall("DeleteObject", "ptr", hbm), DllCall("DeleteDC", "ptr", mdc), DllCall("ReleaseDC", "ptr", 0, "ptr", sdc)
+    return ok ? px : 0
+}
+
+; 08.12 (user): the channel page must be seen - when the browser window shows up (max 15 s), restore it if it is minimised
+; and bring it to the front. Other windows are left alone.
+SubFront() {
+    static tries := 0
+    for h in WinGetList() {
+        t := ""
+        try t := WinGetTitle("ahk_id " h)
+        if InStr(t, "Samogub") && InStr(t, "YouTube") {
+            try {
+                if DllCall("IsIconic", "ptr", h)
+                    WinRestore("ahk_id " h)
+                WinActivate("ahk_id " h)
+            }
+            SetTimer(SubFront, 0), tries := 0
+            return
+        }
+    }
+    if ++tries >= 30
+        SetTimer(SubFront, 0), tries := 0
+}
+
+SUB_CODE_HASH := "74386641"                    ; GateHash of the Discord code (08.12 user)
+SubCode(*) {
+    static dlg := 0
+    if dlg {
+        try dlg.Show()
+        return
+    }
+    dlg := Gui("+AlwaysOnTop +ToolWindow", "Code from Samogub")
+    dlg.BackColor := "0E0E10"
+    dlg.SetFont("s10 cE8E8E8", "Segoe UI")
+    dlg.AddText("w340", "Subscribed, but the bot does not see it? Ping Samogub on Discord and enter the code he gives you.")
+    dlg.SetFont("s16 cFFFFFF", "Consolas")
+    ed := dlg.AddEdit("w340 h36 Center Background1C1C20 -E0x200 Border")
+    dlg.SetFont("s10 cFF6060", "Segoe UI")
+    note := dlg.AddText("w340", "")
+    dlg.SetFont("s10 cE8E8E8", "Segoe UI")
+    dlg.AddButton("w110 Default", "OK").OnEvent("Click", Check)
+    dlg.AddButton("x+10 w110", "Cancel").OnEvent("Click", Close)
+    dlg.OnEvent("Close", Close)
+    dlg.OnEvent("Escape", Close)
+    dlg.Show()
+    Check(*) {
+        if GateHash(ed.Value) != SUB_CODE_HASH {
+            note.Value := "Not this code."
+            return
+        }
+        Log("subscribe card: Discord code accepted")
+        Close()
+        SubConfirm()
+    }
+    Close(*) {
+        dlg.Destroy(), dlg := 0
+    }
 }
 
 SubConfirm(*) {
@@ -2410,12 +2689,6 @@ DrawSidebar2() {
     y := 68
     for it in [["home", "Home", 0xE80F], ["modes", "Modes", 0xE8FD], ["connect", "Connect", 0xE71B], ["stats", "Stats", 0xE9D2], ["helper", "Helper", 0xE945], ["settings", "Settings", 0xE713]] {
         NavItem2(it[1], it[2], it[3], y, curPage = it[1], SetPage.Bind(it[1]), it[1] = "modes" ? ModeNotes().Count : 0)
-        if it[1] = "helper" {                            ; 15.11: new tab - a small neon "NEW" up and to the right of the name
-            Glow(130, y + 13, 24, 11, C.hi, 70)
-            FillRR(114, y + 5, 32, 15, 7, C.hi, 40)
-            StrokeRR(114, y + 5, 32, 15, 7, C.hi, 230, 1)
-            Tx("NEW", "ui", 8, 1, C.hi, 115, y + 6, 32, 15, 1)   ; +1 px: the small caps sit high and left in the box
-        }
         y += 42
     }
     if UpdateAvail() {                                   ; 14.11: a newer build is on GitHub (update.ahk)
@@ -2424,11 +2697,13 @@ DrawSidebar2() {
         Tx("UPDATE", "ui", 14, 1, "06210F", 12, y + 10, 166, 36, 1)
         Hit(12, y + 10, 166, 36, "update", UpdateRun)
     }
-    NavItem2("setup", "Setup", SetupFails() ? 0xE7BA : 0xE73E, GH - 18 - 40 - 42, curPage = "setup", SetPage.Bind("setup"), SetupFails())
-    NavItem2("sound", "Sound", cfg["sfx"] = "1" ? 0xE767 : 0xE74F, GH - 18 - 40, false, FlipKey.Bind("sfx"), 0, true)
+    NavItem2("setup", "Setup", SetupFails() ? 0xE7BA : 0xE73E, GH - 18 - 40 - 84, curPage = "setup", SetPage.Bind("setup"), SetupFails())
+    NavMusic()                                           ; 08.12 (user): music on / off next to Sound (was only in Settings)
+    NavItem2("sound", "Sound", cfg["sfx"] = "1" ? 0xE767 : 0xE74F, GH - 18 - 40, false, FlipKey.Bind("sfx"), 0, "sfx")
 }
 
-NavItem2(name, label, glyph, y, on, fn, badge := 0, eq := false) {
+NavMusic() => NavItem2("music", "Music", cfg["music"] = "1" ? 0xE8D6 : 0xE74F, GH - 18 - 40 - 42, false, FlipKey.Bind("music"), 0, "music")
+NavItem2(name, label, glyph, y, on, fn, badge := 0, eq := "") {
     nid := "nav_" name
     hot := IsHot(nid)
     if !on && hot                                        ; the plate of the active item is drawn by DrawSidebar2 (it slides)
@@ -2441,8 +2716,8 @@ NavItem2(name, label, glyph, y, on, fn, badge := 0, eq := false) {
         FillRR(146, y + 11, 20, 18, 9, "F5B942")
         Tx(String(badge), "ui", 11, 1, "2B1D00", 146, y + 11, 20, 18, 1)
     }
-    if eq {                                              ; static equalizer bars; sound off: a slash over the speaker and "OFF"
-        if cfg["sfx"] != "1" {
+    if eq != "" {                                        ; static equalizer bars; off: a slash over the icon and "OFF" (eq = the cfg key)
+        if cfg[eq] != "1" {
             DllCall("gdiplus\GdipCreatePen1", "uint", Col(fg), "float", 2, "int", 2, "ptr*", &pen := 0)
             DllCall("gdiplus\GdipDrawLine", "ptr", gr, "ptr", pen, "float", 26, "float", y + 29, "float", 42, "float", y + 11)
             DllCall("gdiplus\GdipDeletePen", "ptr", pen)

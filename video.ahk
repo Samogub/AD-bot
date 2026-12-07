@@ -1,4 +1,4 @@
-; 07.12 (user): the latest video of the Samogub channel plays on Home (muted autoplay), so every player sees new videos.
+﻿; 07.12 (user): the latest video of the Samogub channel plays on Home (muted autoplay), so every player sees new videos.
 ; How:
 ; - the newest video id comes from the channel's public RSS feed (no API key, no account, nothing is sent about the player);
 ; - Edge WebView2 (built into Windows 10/11) shows the YouTube player as a child window over the Home panel;
@@ -12,6 +12,8 @@
 VID_FEED := "https://www.youtube.com/feeds/videos.xml?channel_id=UCVsYkFsYT1mPk0GPUnZfDpA"
 VID_CHANNEL := "https://www.youtube.com/channel/UCVsYkFsYT1mPk0GPUnZfDpA?sub_confirmation=1"
 vidCtl := 0, vidState := "", vidTitle := "", vidId := "", vidShown := -1, vidRect := ""
+; 08.12 (user): this video plays on Home whatever the feed says (the update video with the raid code); "" = the newest from the feed
+VID_PIN := "9or72ilPE4U", VID_PIN_TITLE := "Christmas Update 2026 - new raids + the code"
 
 ; Home panel rectangle in logical units (the same numbers PageHome uses)
 VidBox() => [CX + CWD - 336, CY + 2 * 70 + 10 + 30, 336, 218]
@@ -34,6 +36,10 @@ VideoLoad() {
         if !RegExMatch(xml, "s)<entry>.*?<yt:videoId>([\w-]{11})</yt:videoId>.*?<title>(.*?)</title>", &m)
             throw Error("no video in the feed")
         vidId := m[1], vidTitle := StrReplace(StrReplace(StrReplace(m[2], "&amp;", "&"), "&quot;", '"'), "&#39;", "'")
+        if VID_PIN != "" && vidId != VID_PIN {                    ; the pinned video, its own title if the feed has it
+            vidTitle := RegExMatch(xml, "s)<yt:videoId>" VID_PIN "</yt:videoId>.*?<title>(.*?)</title>", &m2) ? StrReplace(m2[1], "&amp;", "&") : VID_PIN_TITLE
+            vidId := VID_PIN
+        }
         dir := EnvGet("LOCALAPPDATA") "\ADBot\WebView2"
         DirCreate dir "\page"
         page := "<!doctype html><html><body style='margin:0;background:#0E0E10;overflow:hidden'>"
@@ -106,5 +112,5 @@ DrawVideoPanel() {
 }
 
 VideoOpen(*) {
-    try Run(vidId != "" ? "https://www.youtube.com/watch?v=" vidId : VID_CHANNEL)
+    OpenWeb(vidId != "" ? "https://www.youtube.com/watch?v=" vidId : VID_CHANNEL)   ; 08.12: the bot steps behind the browser
 }

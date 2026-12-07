@@ -4,14 +4,14 @@
 
 **Farming bot for Anime Dimensions Simulator (Roblox) that keeps going when Roblox itself fails.**
 
-![version](https://img.shields.io/badge/version-0.4.4-b0449a?style=for-the-badge)
+![version](https://img.shields.io/badge/version-0.4.5-b0449a?style=for-the-badge)
 ![windows](https://img.shields.io/badge/Windows-10%20%2F%2011-1f1f2e?style=for-the-badge&logo=windows)
 ![autohotkey](https://img.shields.io/badge/AutoHotkey-v2-1f1f2e?style=for-the-badge&logo=autohotkey)
 ![screen](https://img.shields.io/badge/screen-1920x1080-1f1f2e?style=for-the-badge)
 
-<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.4.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.4-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.4"></a>
+<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.5-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.5"></a>
 
-<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.4</code>), so you always know which build you have.</sub>
+<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.5</code>), so you always know which build you have.</sub>
 
 <img src="docs/hero.gif" width="640" alt="AD Bot 0.4.0, HUD 2.0">
 
@@ -23,6 +23,15 @@
 > To download anyway: in Chrome open **Downloads** and press **Keep**; in Windows Defender open **Protection history** and press **Allow**.
 
 > Roblox disconnects, freezes on a teleport, loops a retry screen or just closes? AD/BOT was made for players for whom this happens **all the time**. It notices the problem, restarts the game, joins again and carries on, so your night run does not end at the first crash.
+
+## 🆕 New in 0.4.5
+
+| | |
+|---|---|
+| 🎄 **Christmas raids** | **Xmas 26** (Christmas 2026 Raid, two bosses) and **Xmas 21** (Christmas 2021 Raid) are in the raid list, through **Create** or **Group Finder**. The bot presses Auto, then **E R X Z**. They unlock with a 3-part code hidden in the [Christmas Update video](https://youtu.be/9or72ilPE4U). |
+| 🎵 **Music button** | Music on / off right in the sidebar, next to Sound - also while the Subscribe card is open. |
+| 🪟 **Not always on top** | The bot window goes behind other windows like any app. When it opens a YouTube page, it steps behind the browser. |
+| ✅ **Subscribe check** | The Subscribe card opens the channel and sees the Subscribe button change by itself (in your Windows language). Stuck? Ask on Discord for a code. |
 
 ## 🆕 New in 0.4.4
 
@@ -112,6 +121,7 @@
 
 ## 🩹 Recent fixes
 
+- **0.4.5 (08.12)** - Christmas raids Xmas 26 / Xmas 21 (unlock with the code from the Christmas Update video), Music button in the sidebar, the window is no longer always on top, the Subscribe card checks the channel page by itself, the Home video plays the update video.
 - **0.4.4a (06.12)** - community stats: see how many runs, raids and gems all bots have farmed together on the [stats page](https://adbot-stats.adbot-stats.workers.dev/stats). Your bot adds its run and loot counts when you press Stop (nothing personal).
 - **0.4.4 (06.12)** - after a game restart through the browser, the browser is minimised so the bot reaches the game (it stayed behind it); "Restart if no RETRY" counts from the end of the recorded run, so long Dimension runs are not cut; the Dimension card shows the cooldown of the old run.
 - **Never stuck (06.12)** - one safeguard for any stuck case: 25 min without a fight (ENEMIES LEFT) or a finished run, while the bot is not waiting on purpose for the hourly raid, means stuck - a picture and a Roblox restart.
@@ -233,7 +243,7 @@
 
 ## 🚀 How to start
 
-1. **[Download AD Bot 0.4.4](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.4.zip)** and unpack it (folder `AD-bot-0.4.4`). Later versions come with the **UPDATE** button.
+1. **[Download AD Bot 0.4.5](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5.zip)** and unpack it (folder `AD-bot-0.4.5`). Later versions come with the **UPDATE** button.
 2. Open Roblox, join the game and wait in the lobby.
 3. Run `RaidBot.ahk`. Press **Check now**, fix what it shows, then **Continue** - the main window opens (the small compact window is in **Settings**).
 4. Pick the raid and modes.
