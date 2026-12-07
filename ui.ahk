@@ -1834,7 +1834,7 @@ SubWatch() {
         if RegExMatch(ln, "^(\d+)	(.*)$", &m) && !handleY && RegExMatch(m[2], "i)@\S*(sam|arn|mog|ogu|gub|ogt)")
             handleY := Integer(m[1])
     notYet := RegExMatch(txt, SUB_NOT_RE)
-    byWords := !notYet && RegExMatch(txt, SUB_DONE_RE)
+    byWords := !notYet && (RegExMatch(txt, SUB_DONE_RE) || RegExMatch(RegExReplace(txt, "[ 	]"), SUB_DONE_RE))   ; Chinese / Japanese OCR puts spaces between the characters ("已 订 阅")
     pill := handleY ? SubPill(win, ww, hh, handleY) : ""
     pillHits := !notYet && pill = "sub" ? pillHits + 1 : 0      ; the colour needs 2 reads in a row (1 s), the words only one
     if byWords || pillHits >= 2 {
