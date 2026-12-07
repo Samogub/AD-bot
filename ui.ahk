@@ -120,6 +120,7 @@ if curPage = "setup"                     ; the Setup page is not remembered betw
 skin := IniRead(INI, "ui", "skin", "full") = "compact" && setupDone && subDone ? "compact" : "full"   ; the Setup card exists only in the full skin
 cOpen := " " IniRead(INI, "ui", "cOpen", "") " "         ; open groups of the compact skin, space separated
 #Include ui_compact.ahk
+#Include video.ahk                       ; 07.12: the latest channel video on Home (WebView2)
 
 g := Gui("+AlwaysOnTop -Caption -DPIScale", "AD Bot")          ; sizes already include UI_K (DPI)
 g.BackColor := C.bg
@@ -156,6 +157,7 @@ UiCompute()
 UiRender(true)
 Layout()
 SetTimer(UiTick, 500)
+VideoStart()
 SetTimer(MusicTickFull, 1000)
 SetTimer(StarTick, 200)                                  ; star animation: about 5 frames a second, only for themes with stars
 
@@ -1284,6 +1286,7 @@ UiRender(force := false) {
         DllCall("DeleteObject", "ptr", uiBmp)
     uiBmp := hbm
     UiBlit()
+    VideoSync()                                          ; 07.12: the Home video follows the page / skin / run state
     Critical "Off"
     if UI_SHOTS || animFrame                             ; no frame-time Log() in the snapshot test; AnimTick logs its own summary
         return
@@ -1774,7 +1777,8 @@ PageHome() {
     sy := CY + 2 * th + 10                                ; the status line is gone from Home: the header chip shows it
     Tx(StrUpper("Plan  -  Raid, then Speed Raid, then one farm mode  -  loadout " (curLoadout ? curLoadout : "?") "  -  " RaidTitle()), "head", 12, 1, C.hi, CX + 4, sy + 6, CWD - 8, 20)
     py := sy + 30, rh := 42
-    Glass(CX, py, CWD, 5 * rh + 8)
+    pw := CWD - 348                                       ; 07.12: the right 336 px hold the channel video (video.ahk)
+    Glass(CX, py, pw, 5 * rh + 8)
     dimOn := cfg["dungeon"] = "1", xOn := cfg["xdim"] = "1", infLk := dimOn || xOn
     l := FrzGet("xcyc", XdimCycle)
     rows := [["1", "Raid", RaidTitle() "  -  " (cfg["raidCreate"] = "1" ? "own room" : "Group Finder"), "raid", "m_raid", false],
@@ -1783,7 +1787,8 @@ PageHome() {
              ["4", "Dimension", xOn ? "off while Extreme is on" : DimShort(DimKindUi()) "  -  slot " (InStr("2345", cfg["dimMethod"]) ? cfg["dimMethod"] : "1"), "dungeon", "m_dim", xOn],
              ["5", "Extreme Dimension", "today " XdimName(l[FrzGet("xpos0", XdimPos)]), "xdim", "m_xdim", false]]
     for i, r in rows
-        PlanRow2(CX, py + 4 + (i - 1) * rh, CWD, rh, r[1], r[2], r[3], r[4], r[5], r[6])
+        PlanRow2(CX, py + 4 + (i - 1) * rh, pw, rh, r[1], r[2], r[3], r[4], r[5], r[6])
+    DrawVideoPanel()
 }
 
 ; stat tile: small caption + big value (HUD 2.0 Home)
