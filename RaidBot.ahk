@@ -54,15 +54,17 @@ RAIDS := Map(
     "tengu",     ["", 0, "Tengu Raid", "i)Tengu"],
     "esper",     ["", 0, "Esper Raid", "i)Esper"],          ; 24.11 new LIMITED raid, LVL 15+
     "combat",    ["", 0, "Combat Giant Raid", "i)Combat"],  ; 28.11 new LIMITED raid; Shiro, Saiya UI and Cursed Sage left the game
-    "shinobi",   ["", 0, "Shinobi Beast Raid", "i)Shinobi"]) ; 02.12 new LIMITED raid, LVL 15+ (Halloween / Tengu hidden: ui.ahk RAIDS_READY)
+    "shinobi",   ["", 0, "Shinobi Beast Raid", "i)Shinobi"], ; 02.12 new LIMITED raid, LVL 15+ (Halloween / Tengu hidden: ui.ahk RAIDS_READY)
+    "christmas", ["", 0, "Christmas Raid", "i)Christmas|X-?mas|Santa|Winter"]) ; 07.12: prepared before Christmas Update Part 1 (07.12 22:00); hidden until checked in the game (ui.ahk RAIDS_READY)
 ; dungeon (experimental): found in the Create list by name, like a raid without a picture
 DUNGEON := ["", 0, "Giant Dimension", "i)Giant"]
 ; the plain Dimensions to pick (11.11, cards read from the Create list): title, OCR pattern. Only Giant has a built-in run; every other one
 ; plays the player's own recording in dimension\<name>\ (no recording = skipped, the player is told). UI order = DIM_ORDER.
 ; 02.12 (user): Dimensions that left the game - kept in the code (they come back), hidden from the pickers; a saved one plays Giant
-DIMS_OFF := " halloween "
-DIM_ORDER := ["giant", "halloween", "demon", "curse", "villain", "sword", "ghoul", "fate", "gel", "devil", "pirate", "alien", "level", "death"]
+DIMS_OFF := " halloween christmas "      ; 07.12: christmas prepared before the update, hidden until checked in the game
+DIM_ORDER := ["giant", "christmas", "halloween", "demon", "curse", "villain", "sword", "ghoul", "fate", "gel", "devil", "pirate", "alien", "level", "death"]
 DIMS := Map("giant", ["Giant Dimension", "i)Giant"], "halloween", ["Halloween Dimension", "i)Halloween\s*Dim"]
+    , "christmas", ["Christmas Dimension", "i)(Christmas|X-?mas|Winter|Snow)\s*Dim"]
     , "demon", ["Demon Dimension", "i)Demon\s*Dim"], "curse", ["Curse Dimension", "i)Curse\s*Dim"]
     , "villain", ["Villain Dimension", "i)Villain\s*Dim"], "sword", ["Sword Dimension", "i)Sword\s*Dim"]
     , "ghoul", ["Ghoul Dimension", "i)Ghoul\s*Dim"], "fate", ["Fate Dimension", "i)Fate\s*Dim"]
@@ -1030,6 +1032,10 @@ Start() {
     dimRunAt := 0, dimRetryAt := 0, routeDone := false, dimHandled := false, retryPending := false   ; 3.11 23:56: a run stopped by F2 left the 2 min timer on - Roblox restart at once on the next start
     if !setupDone {
         Log("Run the Setup check first (press Check in the window)")
+        return
+    }
+    if !subDone && !subClosed {                            ; 07.12: the Subscribe card is open (ui.ahk DrawSub): Close or I subscribed first
+        Log("Close the Subscribe card first (Close unlocks in 15 s)")
         return
     }
     loadoutChecked := false

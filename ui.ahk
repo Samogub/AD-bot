@@ -90,6 +90,11 @@ hits := []                               ; clickable rectangles of the last fram
 hoverId := ""
 lastStatus := ""                         ; last status text (SetStatus)
 setupDone := IniRead(INI, "setup", "done", "0") = "1"   ; the first-run Setup check must be passed once
+subDone := IniRead(INI, "setup", "sub", "0") = "1"      ; 07.12 (user): the "Subscribe" card shows on every start until "I subscribed" (honour system, nothing is checked or locked)
+subOpenedAt := 0                         ; tick when "Open the channel" was pressed ("I subscribed" unlocks 4 s later)
+subShownAt := 0, subClosed := false      ; when the card showed this run ("Close" unlocks after SUB_WAIT); closed for this run
+SUB_WAIT := 15000                        ; ms before "Close" on the Subscribe card unlocks (the same wait for everyone)
+SUB_URL := "https://www.youtube.com/channel/UCVsYkFsYT1mPk0GPUnZfDpA?sub_confirmation=1"
 setupOpen := false                       ; the Setup check opened again from the menu
 setupBanner := "", setupBackSkin := ""   ; yellow plate (what went wrong while the bot ran) and the skin to go back to
 setupRan := false, setupRes := []        ; results of the last Check
@@ -112,7 +117,7 @@ RH2 := 56                                ; row height of the Modes settings rows
 curPage := PageNorm(IniRead(INI, "ui", "page", "home"), &curTab)
 if curPage = "setup"                     ; the Setup page is not remembered between runs
     curPage := "home"
-skin := IniRead(INI, "ui", "skin", "full") = "compact" && setupDone ? "compact" : "full"   ; the Setup card exists only in the full skin
+skin := IniRead(INI, "ui", "skin", "full") = "compact" && setupDone && subDone ? "compact" : "full"   ; the Setup card exists only in the full skin
 cOpen := " " IniRead(INI, "ui", "cOpen", "") " "         ; open groups of the compact skin, space separated
 #Include ui_compact.ahk
 
@@ -1269,6 +1274,8 @@ UiRender(force := false) {
     DrawWhatsNew()                                       ; 24.11: over everything, closes only with its X
     if !setupDone                                        ; the overlay card is only for the first run; later Setup is a page
         DrawSetup()
+    else if !subDone && !subClosed                       ; 07.12: after Setup, every start until "I subscribed": the Subscribe card
+        DrawSub()
     if uiShotFile != ""
         UiShotSave(cv[1])
     hbm := ToHbm(cv)
@@ -1341,10 +1348,10 @@ UiShotHotbar() {
 
 ; draws every full-skin page (and the Setup card over home) to shots\ui\<name>.png; nothing is shown, clicked or saved in the ini
 UiShots() {
-    global curPage, curTab, skin, setupOpen, setupDone, uiShotFile, setupRes, setupRan, uiStatus, sessMs, C
+    global curPage, curTab, skin, setupOpen, setupDone, uiShotFile, setupRes, setupRan, uiStatus, sessMs, C, subDone, subOpenedAt, subShownAt
     dir := A_ScriptDir "\shots\ui\"
     DirCreate dir
-    skin := "full", setupDone := true, setupOpen := false
+    skin := "full", setupDone := true, setupOpen := false, subDone := true
     uiStatus := "Waiting for the hourly raid at 12:40, then Speed Raid"
     sessMs := 102 * 60000
     UiShotLog("ui: shots start, " UI_K " scale, " PW "x" PH " -> " dir)
@@ -1393,7 +1400,12 @@ UiShots() {
     global setupBanner, setupBackSkin
     curPage := "home", curTab := "", setupDone := false, uiShotFile := dir "setup_overlay.png"      ; first-run card
     UiRender(true)
-    setupDone := true, curPage := "setup", setupRan := true, uiShotFile := dir "setup_page.png"      ; Setup page with ok / warn / fail rows
+    setupDone := true, subDone := false, subOpenedAt := 0, subShownAt := A_TickCount, uiShotFile := dir "sub_overlay.png"   ; Subscribe card: fresh, then after Open and the wait
+    UiRender(true)
+    subOpenedAt := A_TickCount - 5000, subShownAt := A_TickCount - 20000, uiShotFile := dir "sub_overlay_ready.png"
+    UiRender(true)
+    subDone := true, subOpenedAt := 0, subShownAt := 0
+    curPage := "setup", setupRan := true, uiShotFile := dir "setup_page.png"      ; Setup page with ok / warn / fail rows
     setupRes := [{state: "ok", name: "Screen resolution 1920x1080", fix: "", link: ""},
                  {state: "warn", name: "Windows display scale 125%", fix: "The bot is tuned for 100%. Set Display settings > Scale to 100%, then sign out and sign in again: with another scale the bot may not find the buttons.", link: "display"},
                  {state: "fail", name: "The taskbar covers 38 px of the game", fix: "Set Display settings > Scale to 100% (then sign out and sign in again), or turn on 'Automatically hide the taskbar'.", link: "display"},
@@ -1441,10 +1453,10 @@ UiShots() {
 
 ; "RaidBot.ahk shots anim": animation frames at fixed times (fake clock) -> shots\ui\anim_*.png. Nothing is shown, clicked or saved in the ini
 UiShotsAnim() {
-    global curPage, curTab, skin, setupDone, setupOpen, uiShotFile, uiStatus, sessMs, animTest, animFake, popOpen
+    global curPage, curTab, skin, setupDone, setupOpen, uiShotFile, uiStatus, sessMs, animTest, animFake, popOpen, subDone
     dir := A_ScriptDir "\shots\ui\"
     DirCreate dir
-    skin := "full", setupDone := true, setupOpen := false
+    skin := "full", setupDone := true, setupOpen := false, subDone := true
     uiStatus := "Waiting for the hourly raid at 12:40, then Speed Raid"
     sessMs := 102 * 60000
     animTest := true
@@ -1607,6 +1619,78 @@ SetupTips() => ["Graphics quality: set it to the lowest (Esc > Settings in Roblo
                 "Turn off visual effects and extra animations in the game settings: they hide the colours the bot reads.",
                 "Keep Roblox in a window on your main monitor (not F11). Do not resize it: the bot sets the size.",
                 "Loadouts: 1 for raids, 2 for Infinity or Dimension, 3 for Speed Raid - or turn Loadouts off in Modes."]
+
+; 07.12 (user): AD Bot is free. On every start, until the player presses "I subscribed", a card asks to subscribe to
+; the Samogub channel. Nothing is locked and nothing is checked: "Close" unlocks 15 s after the card shows (the same wait for
+; everyone), "I subscribed" unlocks 4 s after "Open the channel" and stops the card for good. The browser opens only on the button.
+DrawSub() {
+    global hits, subShownAt
+    if !subShownAt {
+        subShownAt := A_TickCount
+        if uiShotFile = ""
+            SetTimer(SubTick, 1000)                       ; redraws the countdown on "Close"
+    }
+    keep := []
+    for h in hits                                         ; like the Setup card: only minimise and close stay usable
+        if h.id = "min" || h.id = "close"
+            keep.Push(h)
+    hits := keep
+    FillRR(0, 62, GW, GH - 62, 2, C.bg, 235)
+    FillRR(794, 11, 120, 40, 12, C.bg, 170)
+    w := 660, h := 300, x := (GW - w) // 2, y := 62 + (GH - 62 - h) // 2
+    FillRR(x, y, w, h, 20, C.bg, 255)
+    Glass(x, y, w, h, 20)
+    Tx(Chr(0xE734), "icon", 22, 0, C.hi, x + 36, y + 34, 30, 30, 1)
+    Tx("AD Bot is free", "head", 24, 1, C.text, x + 76, y + 30, w - 112, 36)
+    TxP("More than 250 people already farm with it. If it helps you, subscribe to the Samogub channel on YouTube: new versions, modes and fixes show up there first.", "ui", 14, C.dim, x + 36, y + 88, w - 72, 72)
+    opened := subOpenedAt != 0
+    ready := opened && A_TickCount - subOpenedAt >= 4000
+    left := Ceil((SUB_WAIT - (A_TickCount - subShownAt)) / 1000)
+    by := y + h - 80
+    TxP(!opened ? "Press Subscribe on the page that opens, then come back here." : ready ? "Thank you! Press 'I subscribed' and this card will not show again." : "One moment...", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
+    bw := (w - 72 - 2 * 14) // 3
+    Btn(x + 36, by, bw, 48, "Open the channel", "sub_open", SubOpen, !opened, Chr(0xE8A7))
+    Btn(x + 36 + bw + 14, by, bw, 48, "I subscribed", "sub_done", SubConfirm, opened, Chr(0xE73E), !ready)
+    Btn(x + 36 + 2 * (bw + 14), by, bw, 48, left > 0 ? "Close (" left ")" : "Close", "sub_close", SubClose, false, "", left > 0)
+}
+
+SubTick() {
+    if subDone || subClosed {
+        SetTimer(SubTick, 0)
+        return
+    }
+    UiRender(true)
+}
+
+SubOpen(*) {
+    global subOpenedAt
+    try Run(SUB_URL)
+    subOpenedAt := A_TickCount
+    UiRender(true)
+}
+
+SubConfirm(*) {
+    global subDone
+    subDone := true
+    IniWrite "1", INI, "setup", "sub"
+    Log("subscribe card: subscribed, it will not show again")
+    SubAfter()
+}
+
+SubClose(*) {
+    global subClosed
+    subClosed := true
+    Log("subscribe card closed for this run")
+    SubAfter()
+}
+
+SubAfter() {                                              ; back to the skin the player chose (the card is drawn only in the full skin)
+    SetTimer(SubTick, 0)
+    if IniRead(INI, "ui", "skin", "full") = "compact" && setupDone
+        SetSkin("compact")
+    else
+        UiRender(true)
+}
 
 ; Setup page (HUD 2.0): Check now + the result rows on the left, the in-game advice on the right.
 ; A yellow plate on top says what went wrong while the bot ran (ProblemShow); Back returns to the compact window.
