@@ -1593,6 +1593,10 @@ Step() {
     ; there on the results is harmless: LeaveInfinity handles the results before any fight code)
     col := lastEntered = "infinity" ? AutoBtnByColour() : ""   ; 14.11: the colours too, so outdated pictures do not cut an Infinity run
     autoOff := lastEntered = "infinity" && (AutoOffVisible() || col = "off" || cfg["infGameAuto"] = "1" && (AutoOnVisible() || col = "on"))
+    ; 08.12 (player photo): in the Infinite Mode Create window the white "Friends Only" on the dark panel sits where the AUTO
+    ; button is and passed the colour check as the black OFF diamond - "Infinity: Auto, game fights" for ever, Create never pressed
+    if autoOff && FindImg("create_final.png", &cfx, &cfy, 800, 500, 1700, 1080)
+        autoOff := false
     static autoOffLogged := false, skipLogAt := 0
     if !fightSince && !autoOff
         autoOffLogged := false

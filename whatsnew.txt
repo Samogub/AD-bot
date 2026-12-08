@@ -1,4 +1,5 @@
 version 0.4.5b
+! Infinity window | No longer stuck on the Infinite Mode window - the bot presses Create
 ! Dimension RETRY | Pressed again in a smaller Roblox window - no more restarts after every win
 ! Snowflakes | Counted after Christmas raids - the SNOW tile no longer stays 0
 ! Security: report zip | Your webhook link is no longer in the zip. Posted a report before? Make a new webhook
