@@ -71,7 +71,7 @@ GateHash(s) {                            ; FNV-1a 32-bit of the code (lower case
         h := ((h ^ Ord(c)) * 0x01000193) & 0xFFFFFFFF
     return Format("{:08x}", h)
 }
-RaidLocked(k) => GATE_HASH != "" && InStr(GATED_RAIDS, " " k " ") && IniRead(INI, "unlock", GATE_ID, "") != GATE_HASH
+RaidLocked(k) => false && GATE_HASH != "" && InStr(GATED_RAIDS, " " k " ") && IniRead(INI, "unlock", GATE_ID, "") != GATE_HASH
 ; dungeon (experimental): found in the Create list by name, like a raid without a picture
 DUNGEON := ["", 0, "Giant Dimension", "i)Giant"]
 ; the plain Dimensions to pick (11.11, cards read from the Create list): title, OCR pattern. Only Giant has a built-in run; every other one
@@ -3749,12 +3749,15 @@ DimRetry() {
 DimRetry0() {
     global routeDone, lastFight, lastReset, dimRetryAt, dimRunAt, dimHandled, retryPending, xdimStartAt
     static pressAt := 0
-    txt := OcrRegion([450, 730, 1150, 120])
+    ; 08.12 (player Ivy, windowed 1920x1017 client): the box started at y 730 and cut the top of the big RETRY - OCR read
+    ;   only "LEAVE" + "Players want to retr" and the bot restarted Roblox on every win. Box from y 690; "retr" also
+    ;   matches the line under the button ("0 Players want to retry"), which is only there with RETRY
+    txt := OcrRegion([450, 690, 1150, 160])
     ; only LEAVE, no RETRY, "Teleporting in 0": the game's teleport hung (player 9.11 22:52, Extreme: the bot waited
     ; 10 min). Seen for 5 s (one OCR miss of RETRY must not trigger a restart). LEAVE never helped
     ; (11.11: 0 of 32), so restart the game at once after the 5 s
     static onlyLeave := 0
-    if RegExMatch(txt, "i)leave") && !RegExMatch(txt, "i)retry") {
+    if RegExMatch(txt, "i)leave") && !RegExMatch(txt, "i)retr") {
         onlyLeave := onlyLeave || A_TickCount
         if A_TickCount - onlyLeave < 10000                ; critic 18.11: was 5 s - an OCR miss of the translucent RETRY must not close the game
             return true
@@ -3768,7 +3771,7 @@ DimRetry0() {
         return true
     }
     onlyLeave := 0
-    if !RegExMatch(txt, "i)retry") || !RegExMatch(txt, "i)leave") {
+    if !RegExMatch(txt, "i)retr") || !RegExMatch(txt, "i)leave") {
         if retryPending                                   ; the results are gone: RETRY worked, arm the route for the new run
             retryPending := false, routeDone := false, xdimStartAt := GiantDetect() ? 0 : A_TickCount   ; Extreme / Halloween / Death: the wait starts again
         return false

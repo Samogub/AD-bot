@@ -1,4 +1,6 @@
 version 0.4.5b
+! Dimension RETRY | Pressed again in a smaller Roblox window - no more restarts after every win
+! Snowflakes | Counted after Christmas raids - the SNOW tile no longer stays 0
 ! Security: report zip | Your webhook link is no longer in the zip. Posted a report before? Make a new webhook
 ! Security: webhook window | The link is hidden and stays out of the Test screenshot
 + Christmas raid rewards | Raid Tokens and Snowflakes are counted - Stats page, session summary and the webhook card

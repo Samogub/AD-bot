@@ -74,7 +74,9 @@ RewardCards(kind) {
             tokens := CardNumber(tx + dx, ty + dy)
         if kind = "raid" && !snow && CardFind("raid_snow_icon.png", &sx, &sy)      ; template cut like raid_token_icon (same offsets)
             snow := CardNumber(sx + dx, sy + dy)
-        if (gems || kind = "raid" && !CardFind(gemT, &gx, &gy)) && tokens && (snow || kind != "raid" || !CardFind("raid_snow_icon.png", &sx, &sy))
+        ; 08.12: "no snow card" ended the loop before the snowflake card was drawn (cards come one by one) - SNOW stayed 0.
+        ; A raid now waits for the snow number up to the last try
+        if (gems || kind = "raid" && !CardFind(gemT, &gx, &gy)) && tokens && (snow || kind != "raid" || A_Index >= 3)
             break
     }
     title := kind = "speed" ? "Speed Raid" : RaidTitle()
