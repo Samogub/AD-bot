@@ -158,8 +158,9 @@ uiBack2 := 0                                                   ; HUD 2.0 backdro
 uiBack2Key := ""
 OnMessage(0x201, UiClick)                                      ; WM_LBUTTONDOWN
 OnMessage(0x200, UiMove)                                       ; WM_MOUSEMOVE
-OnMessage(0x14, (wParam, lParam, msg, hwnd) => (hwnd = g.Hwnd || (hb && hwnd = hb.Hwnd) || (sumG && hwnd = sumG.Hwnd)) ? 1 : "")   ; WM_ERASEBKGND: never erase (no flicker)
+OnMessage(0x14, (wParam, lParam, msg, hwnd) => ((IsSet(g) && hwnd = g.Hwnd) || (hb && hwnd = hb.Hwnd) || (sumG && hwnd = sumG.Hwnd)) ? 1 : "")   ; WM_ERASEBKGND: never erase (no flicker)
 OnMessage(0xF, UiPaint)                                        ; WM_PAINT
+OnExit((*) => (OnMessage(0xF, UiPaint, 0), OnMessage(0x201, UiClick, 0), OnMessage(0x200, UiMove, 0), 0), -1)   ; 08.12: no paint / mouse handlers while the script is closing (g is freed then: "global g not assigned")
 g.OnEvent("Close", (*) => ExitApp())
 
 ; Hotbar for one monitor: while the bot runs the big window would cover the game (the bot looks for images on
@@ -578,7 +579,7 @@ UiClick(wParam, lParam, msg, hwnd) {
         SummaryHide()
         return 0
     }
-    if hwnd != g.Hwnd
+    if !IsSet(g) || hwnd != g.Hwnd
         return
     if updBusy                                          ; 14.11: locked while the update runs (no clicks, no dragging)
         return 0
@@ -630,7 +631,7 @@ ClickSound(id, was := false) {
 
 UiMove(wParam, lParam, msg, hwnd) {
     global hoverId
-    if hwnd != g.Hwnd || updBusy
+    if !IsSet(g) || hwnd != g.Hwnd || updBusy
         return
     id := HitAt(lParam).id
     if id != hoverId {
@@ -1639,7 +1640,7 @@ UiPaint(wParam, lParam, msg, hwnd) {
         DllCall("EndPaint", "ptr", hwnd, "ptr", ps)
         return 0
     }
-    if hwnd != g.Hwnd
+    if !IsSet(g) || hwnd != g.Hwnd
         return
     ps := Buffer(72, 0)
     hdc := DllCall("BeginPaint", "ptr", hwnd, "ptr", ps, "ptr")
@@ -1766,7 +1767,7 @@ DrawSub() {
     ready := subVerified
     left := Ceil((SUB_WAIT - (A_TickCount - subShownAt)) / 1000)
     by := y + h - 110
-    TxP(!opened ? "Press Subscribe on the page that opens, then wait up to a minute." : ready ? "Thank you! Press 'I subscribed' and this card will not show again." : "Subscribed? Wait up to a minute - the bot checks the channel page by itself.", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
+    TxP(!opened ? "Already subscribed? Still press Open the channel - the bot checks it there." : ready ? "Thank you! Press 'I subscribed' and this card will not show again." : "Subscribed? Wait up to a minute - the bot checks the channel page by itself.", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
     bw := (w - 72 - 2 * 14) // 3
     Btn(x + 36, by, bw, 48, "Open the channel", "sub_open", SubOpen, !opened, Chr(0xE8A7))
     ; 08.12 (user): subscribed but the bot cannot see it - Samogub gives a code on Discord

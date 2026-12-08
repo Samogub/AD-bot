@@ -24,7 +24,7 @@ SessDur(ms) {
     return (m // 60) "h " Format("{:02}", Mod(m, 60)) "m"
 }
 
-SessLogLine() => "RUN SUMMARY: raid " sess["raids"] " (gems " sess["raidGems"] ", tokens " sess["raidTokens"] ")"
+SessLogLine() => "RUN SUMMARY: raid " sess["raids"] " (gems " sess["raidGems"] ", tokens " sess["raidTokens"] (sess["snow"] ? ", snowflakes " sess["snow"] : "") ")"
     . ", speed " sess["speedRuns"] " (gems " sess["speedGems"] ", tokens " sess["speedTokens"] ")"
     . ", Infinity " sess["infRuns"] ", Dimension " sess["dimRuns"] " (gems " sess["dimGems"] ", accessories " sess["dimAcc"] ")"
     . ", Extreme " sess["xdimRuns"] " (crystals " sess["xdimCrys"] ", gems " sess["xdimGems"] ")"
@@ -83,16 +83,16 @@ SummaryDraw(hint := true, k := 0) {                     ; k: fixed scale (the we
     gems := sess["raidGems"] + sess["speedGems"] + sess["dimGems"] + sess["xdimGems"], toks := sess["raidTokens"] + sess["speedTokens"]
     crys := sess["xdimCrys"]
     acc := sess["dimAcc"]
-    tiles := [["Gems", String(gems), PerHour(gems) " /h"], ["Tokens", String(toks), PerHour(toks) " /h"], ["Crystals", String(crys), PerHour(crys) " /h"], ["Accessory", String(acc), PerHour(acc) " /h"], ["Restarts", String(sess["restarts"]), "Roblox"]]
+    tiles := [["Gems", String(gems), PerHour(gems) " /h"], ["Tokens", String(toks), PerHour(toks) " /h"], ["Crystals", String(crys), PerHour(crys) " /h"], ["Accessory", String(acc), PerHour(acc) " /h"], ["Snow", String(sess["snow"]), PerHour(sess["snow"]) " /h"], ["Restarts", String(sess["restarts"]), "Roblox"]]
     y += 4
     for i, t in tiles {                                  ; 17.11: 4 tiles (+ Extreme crystals); 20.11: 5 (+ Dimension accessories)
-        x := 16 + (i - 1) * 66.5
-        FillRR(x, y, 62, 62, 12, C.card, 255)
-        GradRR(x, y, 62, 62, 12, C.g1, 110, C.g1, 0, true)
-        StrokeRR(x, y, 62, 62, 12, C.lin, 70)
-        Tx(StrUpper(t[1]), "ui", 8, 1, C.dim, x + 7, y + 6, 52, 16)
-        Tx(t[2], "head", 18, 1, C.hi, x + 7, y + 20, 52, 26)
-        Tx(t[3], "mono", 9, 0, C.dim, x + 7, y + 44, 52, 14)
+        x := 16 + (i - 1) * 55.6                         ; 08.12: 6 tiles (+ Christmas snowflakes)
+        FillRR(x, y, 51.6, 62, 12, C.card, 255)
+        GradRR(x, y, 51.6, 62, 12, C.g1, 110, C.g1, 0, true)
+        StrokeRR(x, y, 51.6, 62, 12, C.lin, 70)
+        Tx(StrUpper(t[1]), "ui", 8, 1, C.dim, x + 6, y + 6, 44, 16)
+        Tx(t[2], "head", 18, 1, C.hi, x + 6, y + 20, 44, 26)
+        Tx(t[3], "mono", 9, 0, C.dim, x + 6, y + 44, 44, 14)
     }
     if hint
         Tx("CLICK ANYWHERE TO CLOSE", "ui", 9, 0, C.dim, 16, H - 22, W - 32, 14, 1, 190)

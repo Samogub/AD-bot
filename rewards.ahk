@@ -21,7 +21,7 @@ rlKind := ""                                     ; "infinity" / "dimension"
 CardFind(name, &x, &y) => FindImg(name, &x, &y, CARD_BOX[1], CARD_BOX[2], CARD_BOX[3], CARD_BOX[4], "*60 *TransFF00FF")
 
 ; number area: 64x34 at the card's bottom-left, from the icon template position
-CardRegion(x, y) => [x - 30, y + 56, 64, 34]
+CardRegion(x, y) => [x - 30, y + 56, 96, 34]       ; 08.12: 96 wide - Christmas raid numbers have 3 digits (133 tokens, 686 snowflakes)
 
 CardParse(txt) {
     if RegExMatch(txt, "\d[\d,]*", &m) && (n := Integer(StrReplace(m[0], ","))) > 0 && n < 1000000
@@ -48,20 +48,23 @@ CardNumber(x, y) {
 RewardCards(kind) {
     global runTokens, tokFromScreen, raidCountAt, runEndAt
     ; Group Finder raids start by themselves (no PARTY screen, no Start press), so the raid was never counted: count it here
-    if kind = "raid" && A_TickCount - raidCountAt > 20 * 60000 && CardFind("raid_gem_icon.png", &cx, &cy)
+    ; 08.12: the Christmas 2026 raid gives no gems: tokens + snowflakes (+ accessory / card) - any of these cards = the panel is up
+    seen := CardFind(kind = "raid" ? "raid_gem_icon.png" : "card_gem.png", &cx, &cy)
+        || kind = "raid" && (CardFind("raid_token_icon.png", &cx, &cy) || CardFind("raid_snow_icon.png", &cx, &cy))
+    if kind = "raid" && seen && A_TickCount - raidCountAt > 20 * 60000
         Stat("raids")
-    if kind = "raid" && CardFind("raid_gem_icon.png", &cx, &cy)
+    if kind = "raid" && seen
         raidCountAt := A_TickCount
     ; raid results (4.11): other icons than Speed - raid_*_icon.png match exactly, card_* do not; they sit 7,10 px left/up of card_*
     gemT := kind = "raid" ? "raid_gem_icon.png" : "card_gem.png", tokT := kind = "raid" ? "raid_token_icon.png" : "card_token.png"
     dx := kind = "raid" ? 7 : 0, dy := kind = "raid" ? 10 : 0
-    if !CardFind(gemT, &gx, &gy)
+    if !seen
         return false
     SetStatus("results: reading rewards")
     runEndAt := A_TickCount                               ; 06.12: the run is over - the AUTO button in the lobby is trusted only 15 s
     ParkMouse()
     Sleep 1200                                           ; the cards are drawn one by one
-    gems := 0, tokens := 0
+    gems := 0, tokens := 0, snow := 0
     Loop 3 {
         if A_Index > 1
             Sleep 800
@@ -69,7 +72,9 @@ RewardCards(kind) {
             gems := CardNumber(gx + dx, gy + dy)
         if !tokens && CardFind(tokT, &tx, &ty)
             tokens := CardNumber(tx + dx, ty + dy)
-        if gems && tokens
+        if kind = "raid" && !snow && CardFind("raid_snow_icon.png", &sx, &sy)      ; template cut like raid_token_icon (same offsets)
+            snow := CardNumber(sx + dx, sy + dy)
+        if (gems || kind = "raid" && !CardFind(gemT, &gx, &gy)) && tokens && (snow || kind != "raid" || !CardFind("raid_snow_icon.png", &sx, &sy))
             break
     }
     title := kind = "speed" ? "Speed Raid" : RaidTitle()
@@ -81,10 +86,12 @@ RewardCards(kind) {
         if kind = "raid"
             runTokens := 0, tokFromScreen := true         ; counted from the screen, the in-fight counter is not added
     }
-    Log(title ": gems " (gems ? gems : "?") ", tokens " (tokens ? tokens : "?")
+    if snow
+        Stat("snow", snow)
+    Log(title ": gems " (gems ? gems : "?") ", tokens " (tokens ? tokens : "?") (snow ? ", snowflakes " snow : "")
         . (gems && tokens ? "" : " (a card or number was not found - see the shot)"))
     if kind = "raid"
-        WebhookRaidWin(title, gems, tokens)              ; the rewards are still on the screen
+        WebhookRaidWin(title, gems, tokens, false, snow)              ; the rewards are still on the screen
     return true
 }
 
@@ -246,4 +253,29 @@ RewardsPoll() {
         Log("  Dimension: gem number OCR gave no answer in 20 s")
         rwPendingAt := 0
     }
+}
+
+; 08.12 (user: no webhook shot after the Christmas 2026 raid, tokens not counted): that raid has no RAID RESULTS screen the bot knows.
+; When a raid ends and no results were read, the end screen is saved 4 times (1.5 s apart, shots\raid_end_*.jpg - to learn the
+; new screen) and the 2nd one goes to the webhook as the raid card (gems / tokens "?").
+raidEndShots := 0
+RaidEndArm() {
+    global raidEndShots
+    if lastEntered != "raid"
+        return
+    raidEndShots := 0
+    SetTimer(RaidEndTick, 1500)
+}
+RaidEndTick() {
+    global raidEndShots
+    raidEndShots++
+    if infLootDone || lastEntered != "raid" || raidEndShots > 4 {
+        SetTimer(RaidEndTick, 0)
+        return
+    }
+    if raidEndShots = 2 {
+        Log("raid: no RAID RESULTS screen matched - the end screen goes to the webhook")
+        WebhookRaidWin(RaidTitle(), 0, 0)
+    } else
+        Screenshot("raid_end")
 }

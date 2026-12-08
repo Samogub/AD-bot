@@ -260,7 +260,7 @@ GEM_KEYS := ["raidGems", "speedGems", "dimGems", "xdimGems"], TOKEN_KEYS := ["ra
 raidCountAt := -99999999   ; when a raid was last counted (Start press or results screen)
 progressAt := 0            ; 06.12: last finished run (Stat), Start or Roblox restart - watch.ahk NoProgress
 runEndAt := -99999999      ; 06.12: raid / Speed Raid results seen (rewards read or LEAVE) - auto_boss.ahk RunButtonSeen
-sess := Map("raids", 0, "raidGems", 0, "raidTokens", 0, "speedRuns", 0, "speedGems", 0, "speedTokens", 0, "infRuns", 0, "dimRuns", 0, "dimGems", 0, "xdimRuns", 0, "xdimGems", 0, "xdimCrys", 0, "dimAcc", 0, "restarts", 0, "bossRuns", 0)   ; підсумок поточного запуску бота
+sess := Map("raids", 0, "raidGems", 0, "raidTokens", 0, "speedRuns", 0, "speedGems", 0, "speedTokens", 0, "infRuns", 0, "dimRuns", 0, "dimGems", 0, "xdimRuns", 0, "xdimGems", 0, "xdimCrys", 0, "dimAcc", 0, "restarts", 0, "bossRuns", 0, "snow", 0)   ; підсумок поточного запуску бота
 FIGHT_STICKY := 15000    ; скільки ms після цього ще битися, якщо екран не розпізнано
 lastReset  := 0          ; коли востаннє робили Esc-R-Enter
 unknownSince := 0        ; відколи екран поспіль не розпізнається (0 = розпізнається)
@@ -521,7 +521,7 @@ Stat(name, n := 1) {
     today := FormatTime(, "yyyyMMdd")
     if IniRead(INI, "stats", "day", "") != today {
         IniWrite today, INI, "stats", "day"
-        for k in ["infRuns", "raids", "raidGems", "raidTokens", "restarts", "speedRuns", "speedGems", "speedTokens", "dimRuns", "dimGems", "xdimRuns", "xdimGems", "xdimCrys", "dimAcc", "bossRuns"]
+        for k in ["infRuns", "raids", "raidGems", "raidTokens", "restarts", "speedRuns", "speedGems", "speedTokens", "dimRuns", "dimGems", "xdimRuns", "xdimGems", "xdimCrys", "dimAcc", "bossRuns", "snow"]
             IniWrite 0, INI, "stats", k
     }
     IniWrite IntOr0(IniRead(INI, "stats", name, "0")) + n, INI, "stats", name
@@ -1659,7 +1659,7 @@ Step() {
     static lastRes := 0
     if !infLootDone && lastEntered = "raid" && A_TickCount - lastRes >= (inFight ? 1000 : 0) {
         lastRes := A_TickCount
-        if FindImg("raid_results.png", &x, &y, 300, 120, 900, 260) {
+        if FindImg("raid_results.png", &x, &y, 300, 120, 900, 260) || FindImg("raid_results_l.png", &x, &y, 300, 120, 900, 260) {   ; 08.12: the left half - an "Auto sold 1 card" toast covers the right one
             infLootDone := true
             ; 12.11: since 10:00 this title is seen before the bossAuto card check - the old ReadLoot found nothing and the raid was not counted
             if !RewardCards("raid")
@@ -1767,7 +1767,7 @@ Step() {
         }
         ; рейд скінчився (ENEMIES LEFT зник на 3+ s left) - знімаємо екран нагород у папку shots
         if !inFight && !raidShotDone && BossFight() && fightSince && A_TickCount - lastFight > 3000 {
-            raidShotDone := true
+            raidShotDone := true, RaidEndArm()
         }
         ; bossAuto: the game's Auto fights; no skills, combo, walks, turns, resets - only keep Auto on and wait for the end
         if cfg["bossAuto"] = "1" && BossFight() {
@@ -1789,7 +1789,7 @@ Step() {
             if lastEntered = "speed" && SpeedLeave()        ; 14.11: LEAVE at once instead of the ~15 s teleport countdown
                 return
             if !raidShotDone && autoBtnAt && A_TickCount - autoBtnAt > 3000 {    ; the Auto button is gone: the end screen is up
-                raidShotDone := true
+                raidShotDone := true, RaidEndArm()
             }
             if inFight && autoOnLogged && RespawnScreen()      ; 14.11: the countdown at the start of a raid looks the same - before Auto is on, keep pressing it
                 DeathWait()                                   ; 05.12: over 3 min = not a death (Reconnect / stuck) - restart

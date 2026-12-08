@@ -76,7 +76,7 @@ WebhookTick() {
 SetTimer(WebhookTick, 60000)
 
 ; 16.11 (players asked, raids only): a card with the rewards and the results screenshot after every raid win
-WebhookRaidWin(title, gems, tokens, force := false) {   ; force: Send test shows the card even with the switch off
+WebhookRaidWin(title, gems, tokens, force := false, snow := 0) {   ; force: Send test shows the card even with the switch off
     if !force && cfg["hookWins"] != "1" || !WebhookOk(WebhookUrl())
         return
     shot := Screenshot("raid_win")
@@ -87,14 +87,14 @@ WebhookRaidWin(title, gems, tokens, force := false) {   ; force: Send test shows
     fight := fightSince ? (s := (A_TickCount - fightSince) // 1000) // 60 ":" Format("{:02}", Mod(s, 60)) : "?"
     json := '{"username":"AD Bot","embeds":[{"author":{"name":"AD BOT"},"title":"RAID WON","color":' col
         . ',"description":"**' JsonEsc(title) '**","fields":['
-        . f("GEMS", gems ? gems : "?") "," f("TOKENS", tokens ? tokens : "?") "," f("FIGHT", fight) ","
+        . f("GEMS", gems ? gems : "?") "," f("TOKENS", tokens ? tokens : "?") "," (snow ? f("SNOWFLAKES", snow) "," : "") f("FIGHT", fight) ","
         . HookSessField() "]"
         . (shot != "" ? ',"image":{"url":"attachment://shot.jpg"}' : "")
         . ',"footer":{"text":"AD Bot v' APP_VERSION '"},"timestamp":"' FormatTime(A_NowUTC, "yyyy-MM-dd'T'HH:mm:ss'Z'") '"}]}'
     WebhookSend(json, shot)
 }
 
-HookSessField() => '{"name":"THIS SESSION","value":"``' JsonEsc("raids " sess["raids"] "  ·  extreme " sess["xdimRuns"] "  ·  crystals " sess["xdimCrys"] "  ·  gems " SessSum(GEM_KEYS) "  ·  tokens " SessSum(TOKEN_KEYS)) '``","inline":false}'
+HookSessField() => '{"name":"THIS SESSION","value":"``' JsonEsc("raids " sess["raids"] "  ·  extreme " sess["xdimRuns"] "  ·  crystals " sess["xdimCrys"] "  ·  gems " SessSum(GEM_KEYS) "  ·  tokens " SessSum(TOKEN_KEYS) (sess["snow"] ? "  ·  snowflakes " sess["snow"] : "")) '``","inline":false}'
 
 ; 17.11 (user): the same card after an Extreme win - map, difficulty, crystals (gems if any); the shot was taken when the results showed
 WebhookXdimWin(shot) {
