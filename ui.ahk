@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.5"                  ; shown under the title
+APP_VERSION := "0.4.5a"                  ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -1804,13 +1804,18 @@ SubWatch() {
         SetTimer(SubWatch, 0)
         return
     }
-    win := 0
+    win := 0, best := 0
     for h in WinGetList() {
         t := ""
         try t := WinGetTitle("ahk_id " h)
-        if InStr(t, "Samogub") && InStr(t, "YouTube") && !DllCall("IsIconic", "ptr", h) {
-            win := h
-            break
+        ; 08.12 (user: a Yandex Browser user was not detected): only visible windows, the biggest one (browsers keep hidden helper
+        ; windows with the same title - their picture is empty)
+        if InStr(t, "Samogub") && InStr(t, "YouTube") && !DllCall("IsIconic", "ptr", h) && DllCall("IsWindowVisible", "ptr", h) {
+            try WinGetPos(, , &w1, &h1, "ahk_id " h)
+            catch
+                continue
+            if w1 * h1 > best
+                win := h, best := w1 * h1
         }
     }
     if !win
@@ -1826,7 +1831,15 @@ SubWatch() {
     ; 3) the colour of the button under "@Samogub": white / black pill = Subscribe, grey pill = Subscribed - works in any language.
     hh := Integer(wh * 0.7), txt := "", lines := []
     try FileDelete OCR2_OUT
-    if SaveRegion(OCR2_IN, 0, 0, ww, hh, win) != 0
+    ; 08.12: some browsers give PrintWindow an all-black picture - then the screen itself is read, only while the browser is in front
+    px := WinPixels(win, ww, hh)
+    scr := !px || PixBlack(px, ww, hh)
+    if scr {
+        if !WinActive("ahk_id " win)
+            return
+        px := WinPixels(win, ww, hh, wx, wy, true)
+    }
+    if SaveRegion(OCR2_IN, scr ? wx : 0, scr ? wy : 0, ww, hh, scr ? 0 : win) != 0
         return
     OcrCall(OCR2_IN, OCR2_OUT, "-Scale 1 -Lines -UserLang")
     try txt := FileRead(OCR2_OUT, "UTF-8")
@@ -1836,7 +1849,7 @@ SubWatch() {
             handleY := Integer(m[1])
     notYet := RegExMatch(txt, SUB_NOT_RE)
     byWords := !notYet && (RegExMatch(txt, SUB_DONE_RE) || RegExMatch(RegExReplace(txt, "[ 	]"), SUB_DONE_RE))   ; Chinese / Japanese OCR puts spaces between the characters ("已 订 阅")
-    pill := handleY ? SubPill(win, ww, hh, handleY) : ""
+    pill := handleY ? SubPill(px, ww, hh, handleY) : ""
     pillHits := !notYet && pill = "sub" ? pillHits + 1 : 0      ; the colour needs 2 reads in a row (1 s), the words only one
     if byWords || pillHits >= 2 {
         subVerified := true
@@ -1849,12 +1862,17 @@ SubWatch() {
 
 ; the Subscribe button under the "@Samogub" line (YouTube 2026 layout: ~55-105 px lower): "sub" = a grey pill (dark theme #272727,
 ; light #f2f2f2), "unsub" = a white pill on a dark page (#f1f1f1) or a black pill on a light page (#0f0f0f), "" = not sure
-SubPill(win, w, h, y) {
-    y0 := y + 55, y1 := Min(h - 1, y + 105)
-    if y1 <= y0
-        return ""
-    px := WinPixels(win, w, h)
-    if !px
+SubPill(px, w, h, y) {                                    ; 08.12: the pill can sit lower (a description line above it, page zoom): 3 bands
+    for off in [55, 75, 95] {
+        r := SubPillBand(px, w, h, y + off, Min(h - 1, y + off + 50))
+        if r != ""
+            return r
+    }
+    return ""
+}
+
+SubPillBand(px, w, h, y0, y1) {
+    if y1 <= y0 || !px
         return ""
     white := 0, black := 0, grey := 0, lgrey := 0, n := 0, sum := 0
     yy := y0
@@ -1884,16 +1902,30 @@ SubPill(win, w, h, y) {
     return black > 350 ? "unsub" : lgrey > 350 ? "sub" : ""
 }
 
-WinPixels(win, w, h) {                                    ; the window's own picture as BGRA, top-down
+WinPixels(win, w, h, sx := 0, sy := 0, screen := false) {   ; the window's own picture as BGRA, top-down (screen: from the screen at sx, sy)
     sdc := DllCall("GetDC", "ptr", 0, "ptr"), mdc := DllCall("CreateCompatibleDC", "ptr", sdc, "ptr")
     hbm := DllCall("CreateCompatibleBitmap", "ptr", sdc, "int", w, "int", h, "ptr"), old := DllCall("SelectObject", "ptr", mdc, "ptr", hbm, "ptr")
-    DllCall("PrintWindow", "ptr", win, "ptr", mdc, "uint", 2)
+    if screen
+        DllCall("BitBlt", "ptr", mdc, "int", 0, "int", 0, "int", w, "int", h, "ptr", sdc, "int", sx, "int", sy, "uint", 0x40CC0020)
+    else
+        DllCall("PrintWindow", "ptr", win, "ptr", mdc, "uint", 2)
     DllCall("SelectObject", "ptr", mdc, "ptr", old)
     bi := Buffer(40, 0), NumPut("uint", 40, "int", w, "int", -h, "ushort", 1, "ushort", 32, bi)
     px := Buffer(w * h * 4)
     ok := DllCall("GetDIBits", "ptr", mdc, "ptr", hbm, "uint", 0, "uint", h, "ptr", px, "ptr", bi, "uint", 0)
     DllCall("DeleteObject", "ptr", hbm), DllCall("DeleteDC", "ptr", mdc), DllCall("ReleaseDC", "ptr", 0, "ptr", sdc)
     return ok ? px : 0
+}
+
+PixBlack(px, w, h) {                                      ; 08.12: an empty (all near-black) picture - every 97th pixel
+    i := 0, n := w * h
+    while i < n {
+        c := NumGet(px, i * 4, "uint")
+        if (c >> 16 & 0xFF) + (c >> 8 & 0xFF) + (c & 0xFF) > 30
+            return false
+        i += 97
+    }
+    return true
 }
 
 ; 08.12 (user): the channel page must be seen - when the browser window shows up (max 15 s), restore it if it is minimised

@@ -3002,6 +3002,19 @@ EnterRaidGF(rd, x, y) {
     static queuedAt := 0, chkAt := 0, shown := true, queueUntil := 0
     ; after Easy a banner hangs at the top ("Raid opens in 0:17", CANCEL, 7.11 13:59): it is the proof of the queue.
     ; Gone for 15+ s after the click (cancelled, or the raid failed) - queue again.
+    ; 08.12 (user's photo, 15:29: "Group Finder: queued, waiting for the raid" while the game said "Raids open in 44:31"): a queue that
+    ; outlives the raid time is not a queue. Past minute RAID_WINDOW + 5 and before :50 the raids are closed - give up this hour.
+    global raidDoneKey
+    if queuedAt && A_TickCount - queuedAt > 120000 && RaidMin() >= RAID_WINDOW + 5 && RaidMin() < 50 {
+        Log("  Group Finder: still 'queued' at minute " RaidMin() " - the raids are closed, this hour's raid is skipped")
+        Screenshot("gf_stale_queue")
+        queuedAt := 0, queueUntil := 0
+        raidDoneKey := RaidKey()
+        IniWrite raidDoneKey, INI, "state", "raidDoneKey"
+        ClickXY(1227, 261)                                ; the window's X
+        ParkMouse()
+        return false
+    }
     if queuedAt {
         if A_TickCount - chkAt > 1500 {
             chkAt := A_TickCount

@@ -267,10 +267,20 @@ RaidEndArm() {
     SetTimer(RaidEndTick, 1500)
 }
 RaidEndTick() {
-    global raidEndShots
+    global raidEndShots, raidShotDone
     raidEndShots++
     if infLootDone || lastEntered != "raid" || raidEndShots > 4 {
         SetTimer(RaidEndTick, 0)
+        return
+    }
+    ; 08.12 05:06 (user: "the bot saw a win during the fight"): the Auto button was missed for 3 s at a death - still in the run.
+    ; The AUTO button or a real fight (ENEMIES LEFT) in the last 3 s = not the end: stop, and let a later real end arm it again
+    if RunButtonSeen() || A_TickCount - realFightAt < 3000 {
+        SetTimer(RaidEndTick, 0)
+        raidShotDone := false
+        static falseLogAt := 0
+        if A_TickCount - falseLogAt > 60000
+            falseLogAt := A_TickCount, Log("raid: false end (still in the run) - no end screen sent")
         return
     }
     if raidEndShots = 2 {

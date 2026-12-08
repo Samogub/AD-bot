@@ -1,8 +1,8 @@
-version 0.4.5
+version 0.4.5a
++ Christmas raid rewards | Raid Tokens and Snowflakes are counted - Stats page, session summary and the webhook card
+! Snowflake count | Fixed - the sparkling snowflake card is now found every time
+! Raid webhook | The RAID WON card comes again after Christmas raids (they give no gems card)
+! Group Finder | No longer stays 'queued' after the raids have closed for the hour
+~ Subscribe check | More browsers (Yandex and others). Subscribed? Still press Open the channel
+! Closing the bot | Fixed the error 'This global variable has not been assigned a value (g)'
 + Christmas raids | Xmas 26 and Xmas 21 in the raid list (Create or Group Finder). They unlock with the code from the update video
-+ Music button | Turn the music on or off right in the sidebar, under Setup
-~ Bot window | No longer stays on top of every window - it goes behind like any app
-~ Subscribe card | Opens the channel, checks the Subscribe button by itself, then I subscribed unlocks
-~ Home video | The Christmas Update video plays on Home (muted, paused while the bot farms)
-~ Silver theme | Black, white and silver - the new default look
-! New badge | Removed from Helper
