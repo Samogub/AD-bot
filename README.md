@@ -24,6 +24,9 @@
 
 > Roblox disconnects, freezes on a teleport, loops a retry screen or just closes? AD/BOT was made for players for whom this happens **all the time**. It notices the problem, restarts the game, joins again and carries on, so your night run does not end at the first crash.
 
+> [!IMPORTANT]
+> **Game update 08.12 changed dashes** (faster, the same distance for every character). Dimension runs recorded before 08.12 can walk off course. Record the run again, or fix only the bad part with **Fix a spot** in the Recorder. Raids, Infinity and rewards are not affected.
+
 ## 🔒 New in 0.4.5b (security)
 
 **If you ever posted a report zip (Send_Report) in a public channel, your Discord webhook link was inside it.** Delete that webhook (Discord → channel settings → Integrations → Webhooks → Delete), make a new one and paste it into the bot. Since 0.4.5b the report contains no links at all, and the bot hides the webhook link.
@@ -78,7 +81,7 @@
 | ⏱️ **Wait after REPLAY** | Dimension page: set how many seconds Halloween, Death and other recorded Dimensions wait after REPLAY (was a fixed 15 s). |
 | 🎛️ **Recorder 2.0 fixed** | No lost or stuck keys, camera turns recorded over RDP, no camera drift up on clicks, exact 1 ms timing, middle and side mouse buttons, your Windows mouse settings used for the replay. Record your runs again for the best result. |
 | 🔑 **Roblox Sign In page** | If the Roblox app logs itself out, the bot starts the game through your browser instead of waiting on the Sign In page. |
-| 📊 **Bot counter + stats** | While the bot farms, it sends its random id once an hour, and on Stop its farm counters (runs, raids, gems, tokens...) to the public [stats page](https://adbot-stats.adbot-stats.workers.dev/stats). No name, no account; no IP is stored. |
+| 📊 **Bot counter + stats** | While the bot farms, it sends its random id once an hour, and on Stop its farm counters (runs, raids, gems, tokens...) to the author's private stats page. No name, no account; no IP is stored. |
 
 ## ✨ New in 0.4.0
 
@@ -134,10 +137,10 @@
 
 ## 🩹 Recent fixes
 
-- **0.4.5b (09.12)** - security: the report zip no longer contains the webhook link (or any link); the webhook window hides the link and stays out of the Test screenshot.
+- **0.4.5b (08.12)** - security: the report zip no longer contains the webhook link (or any link); the webhook window hides the link and stays out of the Test screenshot.
 - **0.4.5a (08.12)** - Christmas raid rewards (Raid Tokens + Snowflakes) in Stats, summary and webhook; snowflake count fixed; the raid webhook card is back; subscribe check in more browsers; Group Finder stale-queue fix; closing error fixed.
 - **0.4.5 (08.12)** - Christmas raids Xmas 26 / Xmas 21 (unlock with the code from the Christmas Update video), Music button in the sidebar, the window is no longer always on top, the Subscribe card checks the channel page by itself, the Home video plays the update video.
-- **0.4.4a (06.12)** - community stats: see how many runs, raids and gems all bots have farmed together on the [stats page](https://adbot-stats.adbot-stats.workers.dev/stats). Your bot adds its run and loot counts when you press Stop (nothing personal).
+- **0.4.4a (06.12)** - community stats: the author's private stats page counts the runs, raids and gems all bots farm together. Your bot adds its run and loot counts when you press Stop (nothing personal).
 - **0.4.4 (06.12)** - after a game restart through the browser, the browser is minimised so the bot reaches the game (it stayed behind it); "Restart if no RETRY" counts from the end of the recorded run, so long Dimension runs are not cut; the Dimension card shows the cooldown of the old run.
 - **Never stuck (06.12)** - one safeguard for any stuck case: 25 min without a fight (ENEMIES LEFT) or a finished run, while the bot is not waiting on purpose for the hourly raid, means stuck - a picture and a Roblox restart.
 - **Lobby wait after a raid (06.12, player)** - the pink raid-world floor read as the AUTO button colours, so the bot waited 2 min in the lobby before going on. With PLAY on screen the AUTO colours alone are trusted only 15 s now.
@@ -191,7 +194,7 @@
 - **New sounds, full window first (14.11, players)** - calmer, quieter button sounds; a new download opens the full window after Setup instead of the compact one.
 - **Version in the folder name (14.11, players)** - the Download link at the top gives a folder named `AD-bot-0.4.1`.
 - **No author runs in the download (14.11)** - the bot no longer ships the author's Giant Dimension runs (Slot 1 and Slot 3), so UPDATE can never put them into your empty slots. Your own recordings are never touched. Giant without a recording uses the built-in route.
-- **Bot counter (14.11)** - the bot sends a random id once an hour while it farms, so the author can see how many bots run. Since 0.4.4a it also sends its farm counters (numbers only) for the public stats page.
+- **Bot counter (14.11)** - the bot sends a random id once an hour while it farms, so the author can see how many bots run. Since 0.4.4a it also sends its farm counters (numbers only) for the author's private stats page.
 - **Raid closed by the bot (14.11)** - after a game update the AUTO button pictures stopped matching, a false lobby sent the bot to the Bag and Safe mode closed the game in the middle of the raid. New pictures, a colour check of the AUTO button and guards on every lobby / menu / restart action fix it.
 - **Auto pressed late** - the raid start countdown was taken for a death screen, and the colour check waited 8 s. Auto is now pressed about 1 s into the run.
 
@@ -241,10 +244,10 @@
 
 ## ⚔️ What it farms
 
-- **Raid** - every hour, with the game's **Auto** button; gems and tokens are read from the results.
+- **Raid** - every hour, with the game's **Auto** button; gems and tokens are read from the results. Christmas raids **Xmas 26** / **Xmas 21** too (unlock with the code from the Christmas Update video).
 - **Speed Raid** - every 30 minutes with the next unused character.
 - **Boss Rush** - 3 bosses per run, with RETRY or one run (switch on its tab).
-- **Infinity** or **Giant Dimension** - between raids.
+- **Infinity**, **Dimension** (Giant has a run built in; record your own for the other maps) or **Extreme Dimension** - between raids.
 - A short summary (raids, gems, tokens, runs, restarts) is written to the log when you stop the bot.
 
 ## 📋 What you need
@@ -267,7 +270,7 @@
 <details>
 <summary><b>Private server</b></summary>
 
-After a restart the bot starts the game on a public server. To come back to your private server, put `serverLink=<your link>` under `[raid]` in `raid.ini`.
+After a restart the bot starts the game on a public server. To come back to your private server: bot → **Connect** → **Private server** → **Edit**, paste your link.
 </details>
 
 ## ⚠️ Good to know
@@ -275,9 +278,11 @@ After a restart the bot starts the game on a public server. To come back to your
 - Tested on one setup (1920x1080, one account). Other settings can break image matching.
 - The bot uses your mouse and keyboard, so you cannot use the PC while it runs.
 - A disconnect is noticed after about 1.5 minutes.
-- While it farms, the bot sends a random id (`botId` in raid.ini) once an hour to count running bots, and its farm counters from raid.ini [stats] (runs, raids, gems, tokens...) on Stop and with that ping, for the public stats page. No name, no account; no IP is stored.
+- While it farms, the bot sends a random id (`botId` in raid.ini) once an hour to count running bots, and its farm counters from raid.ini [stats] (runs, raids, gems, tokens...) on Stop and with that ping, for the author's private stats page. No name, no account; no IP is stored.
 - Automating Roblox games may break the rules of Roblox or the game. **Use at your own risk.**
 
-Found a problem? Run `Send_Report.bat` and send the zip to the author, or open an issue.
+Found a problem? Update first (UPDATE button), run `Send_Report.bat` and post the zip in the **ad-help** forum on our Discord, or open an issue. Only reports from **0.4.5b or newer** (older ones had your webhook link inside). Never post `raid.ini` or a screenshot of the webhook window.
+
+> 🖥️ **Want to keep using your PC while the bot farms?** Run it in its own Windows session with **RDPWrapper-Samogub** - the link is in our Discord.
 
 <div align="center"><sub>made by Samogub</sub></div>
