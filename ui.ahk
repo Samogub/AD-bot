@@ -1823,8 +1823,15 @@ SubWatch() {
                 win := h, best := w1 * h1
         }
     }
-    if !win
+    static diagAt := 0                                     ; 09.12 (player zhng: subscribed, not seen): one diagnostic line + picture every 15 s
+    diag := A_TickCount - diagAt > 15000
+    if diag
+        diagAt := A_TickCount
+    if !win {
+        if diag
+            Log("sub check: no visible browser window with 'Samogub' and 'YouTube' in its title")
         return
+    }
     try WinGetPos(&wx, &wy, &ww, &wh, "ahk_id " win)
     catch
         return
@@ -1855,6 +1862,13 @@ SubWatch() {
     notYet := RegExMatch(txt, SUB_NOT_RE)
     byWords := !notYet && (RegExMatch(txt, SUB_DONE_RE) || RegExMatch(RegExReplace(txt, "[ 	]"), SUB_DONE_RE))   ; Chinese / Japanese OCR puts spaces between the characters ("已 订 阅")
     pill := handleY ? SubPill(px, ww, hh, handleY) : ""
+    if diag {
+        pn := "?"
+        try pn := WinGetProcessName("ahk_id " win)
+        Log("sub check: " pn " " ww "x" wh ", picture from " (scr ? "the screen" : "the window") ", @Samogub line " (handleY ? "y=" handleY : "not read")
+            . ", words: " (notYet ? "Subscribe" : byWords ? "Subscribed" : "none") ", button: " (pill != "" ? pill : "?") ", text " StrLen(txt) " chars")
+        try FileCopy OCR2_IN, SHOTDIR "sub_check.png", 1    ; goes into Send_Report (the newest pictures)
+    }
     pillHits := !notYet && pill = "sub" ? pillHits + 1 : 0      ; the colour needs 2 reads in a row (1 s), the words only one
     if byWords || pillHits >= 2 {
         subVerified := true
