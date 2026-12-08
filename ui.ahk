@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.5a"                  ; shown under the title
+APP_VERSION := "0.4.5b"                  ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -1012,7 +1012,7 @@ EditWebhook(*) {
     dlg := Gui("+AlwaysOnTop +ToolWindow", "Discord status")
     dlg.SetFont("s10")
     dlg.AddText("w560", "See the bot from your phone. In your Discord server: channel settings > Integrations > Webhooks > New Webhook > Copy Webhook URL, and paste it here. Keep it private: anyone with it can post to that channel.")
-    ed := dlg.AddEdit("w560 r1", WebhookUrl())
+    ed := dlg.AddEdit("w560 r1 Password", WebhookUrl())   ; 09.12 security: the link is never shown (screenshots of this window leaked webhooks)
     dlg.AddText("w300", "Status + game screenshot every (minutes, 0 = only problems):")
     mins := dlg.AddEdit("x+6 yp-3 w60 Number", Trim(IniRead(INI, "raid", "webhookMin", "30")))
     note := dlg.AddText("xm w560 cC00000", "")
@@ -1045,7 +1045,12 @@ EditWebhook(*) {
             note.Value := "Paste the link first."
             return
         }
-        WebhookPost("**AD Bot** test - if you see this, it works. " WebhookStatus(), Screenshot("discord"))
+        ; 09.12 security: the test screenshot was taken WITH this window on screen = the full link went into the picture. Hide it first.
+        dlg.Hide()
+        Sleep 300
+        shot := Screenshot("discord")
+        dlg.Show()
+        WebhookPost("**AD Bot** test - if you see this, it works. " WebhookStatus(), shot)
         note.Value := "Test sent - look in your Discord channel."
     }
     Close(*) {

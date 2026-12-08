@@ -8,8 +8,9 @@ if exist "%ZIP%" del "%ZIP%"
 if exist _report rmdir /s /q _report
 mkdir _report
 if exist raid.log copy /y raid.log _report >nul
-rem raid.ini without the private server link (the zip goes into a public channel)
-if exist raid.ini powershell -NoProfile -Command "Get-Content 'raid.ini' | Where-Object { $_ -notmatch '^\s*serverLink\s*=' } | Set-Content '_report\raid.ini'"
+rem raid.ini WITHOUT secrets (the zip goes into a public channel). 09.12 security: the Discord webhook link was left in and leaked;
+rem now every line with a link or an id is dropped: serverLink, webhook, botId and any line holding webhooks/ or http
+if exist raid.ini powershell -NoProfile -Command "Get-Content 'raid.ini' | Where-Object { $_ -notmatch '^\s*(serverLink|webhook|botId)\s*=' -and $_ -notmatch 'webhooks/|https?://' } | Set-Content '_report\raid.ini'"
 rem 04.12 (user: Discord takes 20 MB now, more data from players): 30 newest problem pictures (was 10), 5 old daily logs (was 2);
 rem a zip over 19 MB drops the oldest pictures 5 at a time and is packed again
 rem 03.12: win / Discord card / reward pictures are not problems - skipped (a player's report had only 10 raid_win shots)
@@ -19,7 +20,7 @@ rem the screen at the time of the last Setup check (fixed name, written by the c
 if exist shots\setup_check.jpg ( if not exist _report\shots mkdir _report\shots & copy /y shots\setup_check.jpg _report\shots\ >nul )
 rem 05.12: + the 2 newest Discord status pictures (the game as it was - a stuck player's report had no picture of the screen) and auto_play_stuck
 rem the newest pictures of a failed loadout switch (Bag open) and of a missing AUTO button: always in the report, even when 10 newer pictures exist
-if exist shots powershell -NoProfile -Command "New-Item -ItemType Directory -Force '_report\shots' | Out-Null; foreach ($t in 'loadout_bag','loadout_list','auto_missing','auto_fail','auto_play_stuck','death_stuck','no_progress','discord') { Get-ChildItem ('shots\*_' + $t + '.jpg') | Sort-Object LastWriteTime -Descending | Select-Object -First 2 | Copy-Item -Destination '_report\shots' -Force }"
+if exist shots powershell -NoProfile -Command "New-Item -ItemType Directory -Force '_report\shots' | Out-Null; foreach ($t in 'loadout_bag','loadout_list','auto_missing','auto_fail','auto_play_stuck','death_stuck','no_progress') { Get-ChildItem ('shots\*_' + $t + '.jpg') | Sort-Object LastWriteTime -Descending | Select-Object -First 2 | Copy-Item -Destination '_report\shots' -Force }"
 if exist logs powershell -NoProfile -Command "New-Item -ItemType Directory -Force '_report\logs' | Out-Null; Get-ChildItem 'logs\*.log' | Sort-Object LastWriteTime -Descending | Select-Object -First 5 | Copy-Item -Destination '_report\logs'"
 if exist dimension\giant\log.txt copy /y dimension\giant\log.txt _report\dimension_log.txt >nul
 echo version %VER%> _report\version.txt

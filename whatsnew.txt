@@ -1,8 +1,8 @@
-version 0.4.5a
+version 0.4.5b
+! Security: report zip | Your webhook link is no longer in the zip. Posted a report before? Make a new webhook
+! Security: webhook window | The link is hidden and stays out of the Test screenshot
 + Christmas raid rewards | Raid Tokens and Snowflakes are counted - Stats page, session summary and the webhook card
-! Snowflake count | Fixed - the sparkling snowflake card is now found every time
-! Raid webhook | The RAID WON card comes again after Christmas raids (they give no gems card)
+! Raid webhook | The RAID WON card comes again after Christmas raids
 ! Group Finder | No longer stays 'queued' after the raids have closed for the hour
 ~ Subscribe check | More browsers (Yandex and others). Subscribed? Still press Open the channel
-! Closing the bot | Fixed the error 'This global variable has not been assigned a value (g)'
-+ Christmas raids | Xmas 26 and Xmas 21 in the raid list (Create or Group Finder). They unlock with the code from the update video
++ Christmas raids | Xmas 26 and Xmas 21 in the raid list. They unlock with the code from the update video

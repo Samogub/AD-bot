@@ -4,14 +4,14 @@
 
 **Farming bot for Anime Dimensions Simulator (Roblox) that keeps going when Roblox itself fails.**
 
-![version](https://img.shields.io/badge/version-0.4.5a-b0449a?style=for-the-badge)
+![version](https://img.shields.io/badge/version-0.4.5b-b0449a?style=for-the-badge)
 ![windows](https://img.shields.io/badge/Windows-10%20%2F%2011-1f1f2e?style=for-the-badge&logo=windows)
 ![autohotkey](https://img.shields.io/badge/AutoHotkey-v2-1f1f2e?style=for-the-badge&logo=autohotkey)
 ![screen](https://img.shields.io/badge/screen-1920x1080-1f1f2e?style=for-the-badge)
 
-<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5a.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.5a-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.5a"></a>
+<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5b.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.5b-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.5b"></a>
 
-<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.5a</code>), so you always know which build you have.</sub>
+<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.5b</code>), so you always know which build you have.</sub>
 
 <img src="docs/hero.gif" width="640" alt="AD Bot 0.4.0, HUD 2.0">
 
@@ -23,6 +23,10 @@
 > To download anyway: in Chrome open **Downloads** and press **Keep**; in Windows Defender open **Protection history** and press **Allow**.
 
 > Roblox disconnects, freezes on a teleport, loops a retry screen or just closes? AD/BOT was made for players for whom this happens **all the time**. It notices the problem, restarts the game, joins again and carries on, so your night run does not end at the first crash.
+
+## 🔒 New in 0.4.5b (security)
+
+**If you ever posted a report zip (Send_Report) in a public channel, your Discord webhook link was inside it.** Delete that webhook (Discord → channel settings → Integrations → Webhooks → Delete), make a new one and paste it into the bot. Since 0.4.5b the report contains no links at all, and the bot hides the webhook link.
 
 ## 🆕 New in 0.4.5a
 
@@ -130,6 +134,7 @@
 
 ## 🩹 Recent fixes
 
+- **0.4.5b (09.12)** - security: the report zip no longer contains the webhook link (or any link); the webhook window hides the link and stays out of the Test screenshot.
 - **0.4.5a (08.12)** - Christmas raid rewards (Raid Tokens + Snowflakes) in Stats, summary and webhook; snowflake count fixed; the raid webhook card is back; subscribe check in more browsers; Group Finder stale-queue fix; closing error fixed.
 - **0.4.5 (08.12)** - Christmas raids Xmas 26 / Xmas 21 (unlock with the code from the Christmas Update video), Music button in the sidebar, the window is no longer always on top, the Subscribe card checks the channel page by itself, the Home video plays the update video.
 - **0.4.4a (06.12)** - community stats: see how many runs, raids and gems all bots have farmed together on the [stats page](https://adbot-stats.adbot-stats.workers.dev/stats). Your bot adds its run and loot counts when you press Stop (nothing personal).
@@ -253,7 +258,7 @@
 
 ## 🚀 How to start
 
-1. **[Download AD Bot 0.4.5a](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5a.zip)** and unpack it (folder `AD-bot-0.4.5a`). Later versions come with the **UPDATE** button.
+1. **[Download AD Bot 0.4.5b](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5b.zip)** and unpack it (folder `AD-bot-0.4.5b`). Later versions come with the **UPDATE** button.
 2. Open Roblox, join the game and wait in the lobby.
 3. Run `RaidBot.ahk`. Press **Check now**, fix what it shows, then **Continue** - the main window opens (the small compact window is in **Settings**).
 4. Pick the raid and modes.
