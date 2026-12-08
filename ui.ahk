@@ -2447,6 +2447,7 @@ PageStats() {
         for k in ["raidsTotal", "speedRunsTotal", "infRunsTotal", "dimRunsTotal", "xdimRunsTotal", "restartsTotal"]
             sc[k] := IniRead(INI, "stats", k, "0")
         sc["crysDay"] := IntOr0(StatDay("xdimCrys")), sc["crysAll"] := IntOr0(IniRead(INI, "stats", "xdimCrysTotal", "0"))
+        sc["snowDay"] := IntOr0(StatDay("snow")), sc["snowAll"] := IntOr0(IniRead(INI, "stats", "snowTotal", "0"))   ; 08.12: Christmas raid snowflakes
         sc["gemsDay"] := DaySum(GEM_KEYS), sc["gemsAll"] := TotalSum(GEM_KEYS)
         sc["tokDay"] := DaySum(TOKEN_KEYS), sc["tokAll"] := TotalSum(TOKEN_KEYS)
         statCache := sc
@@ -2462,7 +2463,7 @@ PageStats() {
     }
     ; Rewards: this run / today / total (gems and tokens of all modes together)
     ty := CY + 96, c0 := 180, cw := (CWD - 40 - c0) // 3
-    Glass(CX, ty, CWD, 146)
+    Glass(CX, ty, CWD, 178)                               ; 08.12: 4 rows (+ Snowflakes)
     Tx("REWARDS", "ui", 11, 1, C.dim, CX + 20, ty + 12, c0, 18)
     for j, h in ["THIS RUN", "TODAY", "TOTAL"]
         Tx(h, "ui", 11, 1, C.dim, CX + 20 + c0 + (j - 1) * cw, ty + 12, cw - 12, 18, 2)
@@ -2470,7 +2471,8 @@ PageStats() {
     cur := runTokens && (runKind = "raid" || runKind = "speed") ? "  +" runTokens : ""
     rows := [["Gems", StatNum(SessSum(GEM_KEYS)), sc["gemsDay"], sc["gemsAll"]],
              ["Tokens", StatNum(SessSum(TOKEN_KEYS)) cur, sc["tokDay"], sc["tokAll"]],
-             ["Crystals", StatNum(sess["xdimCrys"]), sc["crysDay"], sc["crysAll"]]]          ; Extreme
+             ["Crystals", StatNum(sess["xdimCrys"]), sc["crysDay"], sc["crysAll"]],          ; Extreme
+             ["Snowflakes", StatNum(sess["snow"]), sc["snowDay"], sc["snowAll"]]]            ; 08.12: Christmas raid
     for i, r in rows {
         ry := ty + 40 + (i - 1) * 32
         Tx(r[1], "ui", 14, 1, C.text, CX + 20, ry, c0, 30)
@@ -2481,7 +2483,7 @@ PageStats() {
             FillRR(CX + 20, ry + 31, CWD - 40, 1, 1, C.ov, 20)
     }
     ; All time
-    ay := ty + 146 + 12, a0 := 110, aw := (CWD - 40 - a0) // 6
+    ay := ty + 178 + 12, a0 := 110, aw := (CWD - 40 - a0) // 6
     Glass(CX, ay, CWD, 82)
     Tx("ALL TIME", "ui", 11, 1, C.dim, CX + 20, ay + 12, a0, 18)
     heads := ["RAIDS", "SPEED RAIDS", "INFINITY", "DIMENSION", "EXTREME", "RESTARTS"]
