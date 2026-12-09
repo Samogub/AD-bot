@@ -260,6 +260,11 @@
 - Screen lock and screensaver off
 - Optional: lowest graphics; loadout 1 = raid, 2 = Infinity / Dimension, 3 = Speed Raid (keep the original loadout names)
 
+**Smaller monitor (1366x768, 1600x900, 1280x720...)? You can still run at 1920x1080:**
+- **NVIDIA:** NVIDIA Control Panel → *Manage 3D settings* → *DSR - Factors* → tick 1.78x (or 2.25x), then set Windows resolution to 1920x1080.
+- **AMD:** AMD Software → *Settings* → *Display* → *Virtual Super Resolution* → On, then pick 1920x1080 in Windows.
+- **Intel / no such option:** use RDP (the RDP Wrapper pack from our Discord) - the RDP session can be 1920x1080 on any monitor, and the bot farms there in the background.
+
 ## 🚀 How to start
 
 1. **[Download AD Bot 0.4.5b](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.5b.zip)** and unpack it (folder `AD-bot-0.4.5b`). Later versions come with the **UPDATE** button.
