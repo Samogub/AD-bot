@@ -1,11 +1,2 @@
 version 0.4.5b
 ! Infinity window | No longer stuck on the Infinite Mode window - the bot presses Create
-! Dimension RETRY | Pressed again in a smaller Roblox window - no more restarts after every win
-! Snowflakes | Counted after Christmas raids - the SNOW tile no longer stays 0
-! Security: report zip | Your webhook link is no longer in the zip. Posted a report before? Make a new webhook
-! Security: webhook window | The link is hidden and stays out of the Test screenshot
-+ Christmas raid rewards | Raid Tokens and Snowflakes are counted - Stats page, session summary and the webhook card
-! Raid webhook | The RAID WON card comes again after Christmas raids
-! Group Finder | No longer stays 'queued' after the raids have closed for the hour
-~ Subscribe check | More browsers (Yandex and others). Subscribed? Still press Open the channel
-+ Christmas raids | Xmas 26 and Xmas 21 in the raid list. They unlock with the code from the update video

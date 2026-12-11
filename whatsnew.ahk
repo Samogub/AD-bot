@@ -3,7 +3,7 @@
 ; seen yet ([ui] seenBuild in raid.ini). It closes only with the X at the top right (a click beside it does nothing), so it is not lost by accident.
 ; Working copies without build.txt never show it.
 ;
-; whatsnew.txt (UTF-8), written for each release:
+; whatsnew.txt (UTF-8), rewritten for each build: ONLY the changes since the previous build (11.12, the user), never the older ones:
 ;   version 0.4.2
 ;   + Esper Raid | New limited raid: pick Esper in the raid list
 ;   ~ Raid with Auto | 2 s after Auto: 5, then E R X Z - stronger start
