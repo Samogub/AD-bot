@@ -137,6 +137,7 @@
 
 ## 🩹 Recent fixes
 
+- **0.4.5b fix (11.12)** - Infinity and raids no longer stop at "screen not recognised" on the Join / Create window (on some PCs the Create tab was missed by a few pixels).
 - **0.4.5b fix (08.12)** - Dimension RETRY is found again when Roblox is not full screen (the bot restarted Roblox after every win); Christmas raid snowflakes are counted (the SNOW tile stayed 0); the bot no longer gets stuck on the Infinite Mode window (it took it for a fight).
 - **0.4.5b (08.12)** - security: the report zip no longer contains the webhook link (or any link); the webhook window hides the link and stays out of the Test screenshot.
 - **0.4.5a (08.12)** - Christmas raid rewards (Raid Tokens + Snowflakes) in Stats, summary and webhook; snowflake count fixed; the raid webhook card is back; subscribe check in more browsers; Group Finder stale-queue fix; closing error fixed.
