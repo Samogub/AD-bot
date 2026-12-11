@@ -1,2 +1,2 @@
 version 0.4.5b
-! Infinity window | No longer stuck on the Infinite Mode window - the bot presses Create
+! Join / Create window | Infinity and raids no longer stop at 'screen not recognised' on the Join tab - the Create tab is found again

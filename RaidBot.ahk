@@ -2616,6 +2616,8 @@ FindImg(name, &x, &y, x1 := 0, y1 := 0, x2 := 1920, y2 := 1080, opts := "") {   
         return false
     ; запасний еталон "назва_2.png" - той самий напис у дещо іншому масштабі (наприклад, гра в RDP-сесії)
     ; play_2.png: only the letter cores (2 px of every edge cut) - PLAY pulses, and 3.11 the full letters matched only at one size
+    ; create_tab_2.png (11.12, player report): the Create tab with its letter edges transparent - on his PC an edge pixel was off by
+    ; more than *40, the Join / Create window stayed "not recognised" and Infinity / raids never started
     ; enemies_left_2.png: the same letters on a bright map (Giant Dimension sand, 4.11) - lighter red, 31 of 350 px were off at *80
     alt := IMGDIR StrReplace(name, ".png", "_2.png")
     if !found && FileExist(alt)
