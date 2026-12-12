@@ -1751,8 +1751,10 @@ DrawSub() {
     global hits, subShownAt
     if !subShownAt {
         subShownAt := A_TickCount
-        if uiShotFile = ""
+        if uiShotFile = "" {
             SetTimer(SubTick, 1000)                       ; redraws the countdown on "Close"
+            SetTimer(SubWatch, 1000)                      ; 12.12 (user): many open the channel themselves, not with the button - watch from the start
+        }
     }
     keep := []
     for h in hits                                         ; like the Setup card: only minimise, close and Music stay usable
@@ -1772,14 +1774,14 @@ DrawSub() {
     ready := subVerified
     left := Ceil((SUB_WAIT - (A_TickCount - subShownAt)) / 1000)
     by := y + h - 110
-    TxP(!opened ? "Already subscribed? Still press Open the channel - the bot checks it there." : ready ? "Thank you! Press 'I subscribed' and this card will not show again." : "Subscribed? Wait up to a minute - the bot checks the channel page by itself.", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
+    TxP(ready ? "Thank you! Press 'I subscribed' and this card will not show again." : !opened ? "Already subscribed? Open the channel page (button or your own browser) - the bot checks it there." : "Subscribed? Wait up to a minute - the bot checks the channel page by itself.", "ui", 12, C.idle, x + 36, by - 36, w - 72, 22)
     bw := (w - 72 - 2 * 14) // 3
     Btn(x + 36, by, bw, 48, "Open the channel", "sub_open", SubOpen, !opened, Chr(0xE8A7))
     ; 08.12 (user): subscribed but the bot cannot see it - Samogub gives a code on Discord
     cl := "Subscribed, but the bot does not see it? Ask Samogub on Discord for a code"
     Tx(cl, "ui", 12, 0, IsHot("sub_code") ? C.text : C.dim, x + 36, by + 62, w - 72, 22, 1)
     Hit(x + 36, by + 62, w - 72, 22, "sub_code", SubCode)
-    Btn(x + 36 + bw + 14, by, bw, 48, "I subscribed", "sub_done", SubConfirm, opened, Chr(0xE73E), !ready)
+    Btn(x + 36 + bw + 14, by, bw, 48, "I subscribed", "sub_done", SubConfirm, opened || ready, Chr(0xE73E), !ready)
     if left <= 0                                          ; 08.12 (user): no countdown - "Close" simply appears after SUB_WAIT
         Btn(x + 36 + 2 * (bw + 14), by, bw, 48, "Close", "sub_close", SubClose, false, "")
 }
@@ -1805,7 +1807,8 @@ SubOpen(*) {
 SubWatch() {
     global subVerified
     static pillHits := 0
-    if subDone || subClosed || subVerified || A_TickCount - subOpenedAt > 600000 {
+    ; 12.12: runs from the moment the card shows (the channel may be opened in the player's own browser) until it is closed
+    if subDone || subClosed || subVerified {
         SetTimer(SubWatch, 0)
         return
     }
@@ -1828,7 +1831,7 @@ SubWatch() {
     if diag
         diagAt := A_TickCount
     if !win {
-        if diag
+        if diag && subOpenedAt
             Log("sub check: no visible browser window with 'Samogub' and 'YouTube' in its title")
         return
     }
