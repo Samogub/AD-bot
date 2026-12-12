@@ -1,2 +1,2 @@
-version 0.4.5b
-! Infinity / Dimension | The bot no longer hangs at 'looking for Infinite Mode in the list' after PLAY - it opens the DIMENSION card again (the 11.12 build took the modes menu for the Create tab)
+version 0.4.5c
+! Infinity / Dimension | The bot no longer hangs at 'looking for Infinite Mode in the list' after PLAY - it opens the DIMENSION card again (the last build took the modes menu for the Create tab)
