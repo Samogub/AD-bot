@@ -1,2 +1,3 @@
 version 0.4.5c
+~ Send_Report | The report now always has the Subscribe check and Setup check pictures (they were often left out)
 ! Infinity / Dimension | The bot no longer hangs at 'looking for Infinite Mode in the list' after PLAY - it opens the DIMENSION card again (the last build took the modes menu for the Create tab)
