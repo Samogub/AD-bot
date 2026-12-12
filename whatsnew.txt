@@ -1,2 +1,2 @@
 version 0.4.5b
-! Join / Create window | Infinity and raids no longer stop at 'screen not recognised' on the Join tab - the Create tab is found again
+! Infinity / Dimension | The bot no longer hangs at 'looking for Infinite Mode in the list' after PLAY - it opens the DIMENSION card again (the 11.12 build took the modes menu for the Create tab)
