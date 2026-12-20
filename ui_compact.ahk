@@ -409,6 +409,7 @@ CompactRows(name) {
                 , dn: StepCAlpha.Bind(-5), up: StepCAlpha.Bind(5)})
             rows.Push({k: "btns", items: [["LOG", OpenPath.Bind(LOGFILE)], ["INI", OpenPath.Bind(INI)], ["SHOTS", OpenPath.Bind(SHOTDIR)]]})
             rows.Push({k: "btns", items: [["SERVER LINK", EditServerLink], ["DISCORD", EditWebhook]]})
+            rows.Push({k: "act", label: GateInstalled() ? "ARIFURETA" : "SIGNAL 0", fn: GateOpen})
             rows.Push({k: "act", label: "FULL UI", fn: SetSkin.Bind("full")})
     }
     return rows

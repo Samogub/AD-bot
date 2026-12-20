@@ -1,4 +1,4 @@
-version 0.4.6j
-! Battery Saver | The game's new Battery Saver screen no longer makes the bot press Esc and restart Roblox - it taps it away and keeps farming
-! Game language | Setup check tells you when Roblox is not in English (JOUER instead of PLAY) and how to switch it
-~ YouTube | The subscription check reads more browser layouts (full-screen window, small icons, the bell)
+version 0.4.6k
+! Signal 0 | The button appears at startup without waiting for a server response
++ Compact mode | Open System to find Signal 0 or launch Arifureta if installed
+~ Trial access | New video trials last 4 days. The terminal shows your actual end date and time

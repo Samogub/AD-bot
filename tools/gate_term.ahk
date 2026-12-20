@@ -1,7 +1,7 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
-; 13.12 (user): the secret terminal. The AD Bot sidebar shows a hidden button after 50 h of farming (counted by the server);
-; it opens this window: the player types the code from story video 3, the license Worker gives a 10-day Arifureta key and a
+; Signal 0 opens from the sidebar or Compact > System. The server checks access.
+; it opens this window: the player types the code from story video 3, the license Worker gives an Arifureta trial key and a
 ; 3-minute download link, the terminal downloads + installs Arifureta, shows the key to copy, then offers to start Arifureta
 ; (its intro) and closes the AD Bot.  Args: <bot pid> <botId>.
 ; The code is never in this file: the server checks it.
@@ -141,8 +141,8 @@ Boot() {
     Say("FACTORY 7 // MAINTENANCE TERMINAL 0", ORG, 18)
     Say("BOOT ............................ OK")
     Say("LINK TO ARCHIVE ................. ", GREY, 14), Do(() => SetLast(txt[N] (Hours() >= 0 ? "OK" : "NO SIGNAL")))
-    Do(() => Hours() >= 50 ? Ready() : Hours() < 0 ? Say("NO LINK TO THE ARCHIVE. CHECK THE INTERNET, THEN OPEN THE TERMINAL AGAIN.", ORG)
-        : Say("OPERATOR HOURS: " Round(Hours()) " / 50. COME BACK LATER.", ORG))
+    Do(() => Hours() >= Need() ? Ready() : Hours() < 0 ? Say("NO LINK TO THE ARCHIVE. CHECK THE INTERNET, THEN OPEN THE TERMINAL AGAIN.", ORG)
+        : Say("OPERATOR HOURS: " Round(Hours()) " / " Round(Need()) ". COME BACK LATER.", ORG))
 }
 Ready() {
     global state
@@ -276,16 +276,16 @@ Unpack(zip) {
     Do(() => (!MOCK && (FileExist(INSTALL "\adbot.txt") && FileDelete(INSTALL "\adbot.txt"), FileAppend(A_AhkPath "`n" A_WorkingDir "\RaidBot.ahk`n", INSTALL "\adbot.txt"))))   ; Arifureta's SWITCH TO AD BOT
     Do(SaveKey)                                      ; 13.12 (Maks: players lost the key when they skipped COPY): saved at install
     Say("")
-    Say("TEMPORARY ACCESS GRANTED: 10 DAYS  (UNTIL " UntilDate() ").", ORG, 22)
+    Say("TEMPORARY ACCESS GRANTED UNTIL " UntilDate() ".", ORG, 22)
     Say("YOUR KEY:   " ans["key"] "      [ COPY ]", ORG, 22, CopyKey)
     Say("AFTER THE INTRO ARIFURETA ASKS FOR THIS KEY. IT IS ALREADY FILLED IN THERE:")
     Say("TICK THE LICENSE BOX AND PRESS ACTIVATE.  CLICK THE KEY OR TYPE  copy  TO GO ON.")
     Do(SetState.Bind("copy"))
 }
 Unzip(zip) => RunWait("powershell -NoProfile -Command `"$ErrorActionPreference='Stop'; Expand-Archive -Force -LiteralPath " PsQ(zip) " -DestinationPath " PsQ(INSTALL) "`"", , "Hide")
-UntilDate() {                                        ; the server's end of the 10 days (an old key keeps its first date), local time
+UntilDate() {                                        ; the server's expiry (an old key keeps its first date), local time
     e := ans.Get("expires", "")
-    return IsInteger(e) ? FormatTime(DateAdd(DateAdd("19700101000000", Integer(e), "Seconds"), Round(DateDiff(A_Now, A_NowUTC, "Minutes")), "Minutes"), "dd.MM.yyyy") : FormatTime(DateAdd(A_Now, 10, "Days"), "dd.MM.yyyy")
+    return IsInteger(e) ? FormatTime(DateAdd(DateAdd("19700101000000", Integer(e), "Seconds"), Round(DateDiff(A_Now, A_NowUTC, "Minutes")), "Minutes"), "dd.MM.yyyy HH:mm") : "THE END OF YOUR TRIAL"
 }
 PsQ(s) =>"'" StrReplace(s, "'", "''") "'"            ; a PowerShell single-quoted string (a user name like O'Brien stays safe)
 ArifRunning() {
@@ -342,14 +342,16 @@ Leave() {
 }
 
 ; ---- server
-Hours() {
-    static h := ""
-    if h != ""
-        return h
+Hours() => GateAns()[1]
+Need() => GateAns()[2]                               ; 14.12: the threshold comes from the server ("need"), not a fixed number
+GateAns() {
+    static r := ""
+    if r != ""
+        return r
     if MOCK
-        return h := 50
+        return r := [20, 0]
     a := Api("/api/gate/hours", '{"bot":"' BOT_ID '","totals":' Totals() '}')
-    return h := a["ok"] = "true" ? Float(a.Get("hours", "0")) : -1
+    return r := a["ok"] = "true" ? [Float(a.Get("real", a.Get("hours", "0"))), Float(a.Get("need", "0"))] : [-1, 0]
 }
 Totals() {                                           ; 13.12: the all-time run counters (raid.ini [stats]): the server turns them into farmed hours
     s := ""

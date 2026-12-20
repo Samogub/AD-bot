@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.6j"                   ; shown under the title
+APP_VERSION := "0.4.6k"                   ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -2848,12 +2848,11 @@ DrawSidebar2() {
         Tx("UPDATE", "ui", 14, 1, "06210F", 12, y + 10, 166, 36, 1)
         Hit(12, y + 10, 166, 36, "update", UpdateRun)
     }
-    if GateShow() {                                      ; 13.12 (user): the secret button after 50 h (tools\gate_term.ahk)
-        gy := y + (UpdateAvail() ? 56 : 10), hot := IsHot("gate")
-        FillRR(12, gy, 166, 36, 10, "1A0E08", hot ? 255 : 200)
-        Tx(GateInstalled() ? "ARIFURETA" : "SIGNAL 0", "mono", 12, 1, hot ? "FFB070" : "E2965C", 12, gy, 166, 36, 1)
-        Hit(12, gy, 166, 36, "gate", GateOpen)
-    }
+    ; Signal 0 is a launcher. Eligibility and code verification stay on the server.
+    gy := y + (UpdateAvail() ? 56 : 10), hot := IsHot("gate")
+    FillRR(12, gy, 166, 36, 10, "1A0E08", hot ? 255 : 200)
+    Tx(GateInstalled() ? "ARIFURETA" : "SIGNAL 0", "mono", 12, 1, hot ? "FFB070" : "E2965C", 12, gy, 166, 36, 1)
+    Hit(12, gy, 166, 36, "gate", GateOpen)
     NavItem2("setup", "Setup", SetupFails() ? 0xE7BA : 0xE73E, GH - 18 - 40 - 84, curPage = "setup", SetPage.Bind("setup"), SetupFails())
     NavMusic()                                           ; 08.12 (user): music on / off next to Sound (was only in Settings)
     NavItem2("sound", "Sound", cfg["sfx"] = "1" ? 0xE767 : 0xE74F, GH - 18 - 40, false, FlipKey.Bind("sfx"), 0, "sfx")
@@ -3475,40 +3474,7 @@ RecRows(file) {
     return n
 }
 
-; 13.12 (user): the secret terminal. Shown after 50 h of farming (the server counts the hourly stats pings). After the install the button says ARIFURETA and switches to it.
-GateUrl() => "https://arifureta-license.adbot-stats.workers.dev"                                       ; the license Worker; also GATE_URL in tools\gate_term.ahk
 GateInstalled() => (p := IniRead(INI, "gate", "installed", "")) != "" && FileExist(p)
-GateShow() => IniRead(INI, "gate", "eligible", "0") = "1" || GateInstalled()
-GateCheck() {                                            ; hourly: may the button show? (no URL yet = nothing)
-    if GateUrl() = "" || IniRead(INI, "gate", "eligible", "0") = "1"
-        return
-    static r := 0, t0 := 0
-    if r
-        return
-    try {
-        r := ComObject("WinHttp.WinHttpRequest.5.1")
-        r.SetTimeouts(5000, 5000, 8000, 8000)
-        r.Open("POST", GateUrl() "/api/gate/hours", true)   ; 13.12 QA: asynchronous - a slow server must never freeze the window
-        r.SetRequestHeader("Content-Type", "application/json")
-        ; 13.12 (user): players who ALREADY farmed 50 h must see it - the all-time run counters go along, the server turns them into hours
-        r.Send('{"bot":"' BotId() '","totals":{' RegExReplace(SubStr(StatsTotals(), 2), "(\w+)=(\d+)&?", '"$1":$2,') '"_":0}}')
-        t0 := A_TickCount
-        SetTimer(GateWait, 500)
-    } catch
-        r := 0
-    GateWait() {
-        done := false
-        try done := r.WaitForResponse(0)
-        if !done && A_TickCount - t0 < 20000
-            return
-        SetTimer(GateWait, 0)
-        try if done && InStr(r.ResponseText, '"eligible":true') {
-            IniWrite "1", INI, "gate", "eligible"
-            UiRender(true)                               ; the button shows at once
-        }
-        r := 0
-    }
-}
 GateOpen(*) {
     if running
         return Log("Stop the bot first")
@@ -3520,6 +3486,8 @@ GateOpen(*) {
             IniWrite "1", INI, "gate", "introDone"
         ExitApp
     }
+    if !FileExist(A_ScriptDir "\tools\gate_term.ahk")
+        return MsgBox("Signal 0 is missing. Update AD-bot or extract the full ZIP again.", "AD-bot")
     Run('"' A_AhkPath '" "' A_ScriptDir '\tools\gate_term.ahk" ' ProcessExist() ' ' BotId())
 }
 
