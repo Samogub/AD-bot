@@ -63,33 +63,35 @@ function SelectSubEngine([int]$attempt) {
 function Test-ChannelIcons($image, $anchors) {
     foreach ($a in $anchors) {
         $x = $a[0]; $y = $a[1]
-        if ($y -lt 65 -or $x -lt 8 -or $x+100 -ge $image.Width) { continue }
+        if ($y+16 -ge $image.Height -or $y -lt 6 -or $x -lt 8 -or $x+100 -ge $image.Width) { continue }
         $end = [Math]::Min($image.Height-1, $y+300)
-        foreach ($offset in 16,14,18,11,21,26,29,30,32,35,38) {
+        foreach ($offset in 16,14,18,11,10,9,8,7,6,12,13,20,23,24,28,21,26,29,30,32,35,38) {
             $col = $x + $offset
             $top = $y+15
             $prev = [int]$image.GetPixel($col,$top).G
             for ($row=$top+1; $row -le $end; $row++) {
                 $v = [int]$image.GetPixel($col,$row).G
-                if ([Math]::Abs($prev-$v) -le 3) { continue }
+                if ([Math]::Abs($prev-$v) -le 3) { $prev = $v; continue }
                 $h = $row-$top
-                $bg = $prev; $prev = $v; $start = $top; $top = $row
-                if ($h -lt 24 -or $h -gt 92 -or $offset -gt 0.53*$h -or $offset -lt 0.26*$h) { continue }
+                $prev = $v; $start = $top; $top = $row
+                if ($h -lt 19 -or $h -gt 92 -or $offset -gt 0.58*$h -or $offset -lt 0.22*$h) { continue }
                 $mid = $start + [int](($h-1)/2)
                 if (($mid-$y) -lt 0.9*$h -or ($mid-$y) -gt 4.8*$h) { continue }
-                # Follow the solid fill just above the glyphs to both rounded ends.
-                $band = $start + [int](0.135*$h)
+                # Sample the top band separately from the centre (YouTube gradients and small, blurred icons).
+                $band = $start + [int](0.10*$h)
+                $bg = [int]$image.GetPixel($col,$mid).G
+                $fill = [int]$image.GetPixel($col,$band).G
                 $left = $col; $right = $col
-                while ($left -gt 0 -and [Math]::Abs($image.GetPixel($left-1,$band).G-$bg) -le 5) { $left-- }
+                while ($left -gt 0 -and [Math]::Abs($image.GetPixel($left-1,$band).G-$fill) -le 8) { $left-- }
                 if ([Math]::Abs($left-$x) -gt 0.42*$h) { continue }
                 $limit = [Math]::Min($image.Width-1,$x+10*$h)
-                while ($right -lt $limit -and [Math]::Abs($image.GetPixel($right+1,$band).G-$bg) -le 5) { $right++ }
+                while ($right -lt $limit -and [Math]::Abs($image.GetPixel($right+1,$band).G-$fill) -le 8) { $right++ }
                 if ($right-$left -lt 2.5*$h -or $right -ge $limit) { continue }
                 # A clipped edge can shift the expected chevron into the text.
-                $pad = [int](0.08*$h)
+                $pad = [int](0.06*$h)
                 if ($left -lt $pad -or $right+$pad -ge $image.Width -or
-                    [Math]::Abs($image.GetPixel($left-$pad,$mid).G-$bg) -gt 6 -or
-                    [Math]::Abs($image.GetPixel($right+$pad,$mid).G-$bg) -gt 6) { continue }
+                    [Math]::Abs($image.GetPixel($left-$pad,$mid).G-$bg) -gt 10 -or
+                    [Math]::Abs($image.GetPixel($right+$pad,$mid).G-$bg) -gt 10) { continue }
                 $scale = $h/40.0
                 $inset = [int](22.0*$scale)
                 foreach ($dir in 1,-1) {
@@ -119,7 +121,7 @@ function Test-ChannelGlyph($image,$cx,$cy,$scale,$bg,$bell) {
                 for ($i=0; $i -lt $points.Length; $i+=2) {
                     $tx = $cx+$dx+[int]($points[$i]*$scale)
                     $ty = $cy+$dy+[int]($points[$i+1]*$scale)
-                    if (([Math]::Abs($image.GetPixel($tx,$ty).G-$bg) -gt 72) -ne $ink) { $miss++ }
+                    if (([Math]::Abs($image.GetPixel($tx,$ty).G-$bg) -gt 59) -ne $ink) { $miss++ }
                     if ($miss -gt 2) { break }
                 }
                 if ($miss -gt 2) { break }
@@ -148,7 +150,8 @@ function Recognize([System.Drawing.Bitmap]$bmpIn, [string]$tmp, [bool]$lines, [i
     if ($lines) {
         return (($res.Lines | ForEach-Object {
             $r = ($_.Words | Select-Object -First 1).BoundingRect
-            if ($script:SubAttempt -gt 0 -and $r.Y/$scale -gt 70 -and $script:anchors.Count -lt 4 -and
+            # Full-screen browser headers can be above y=70. Still require the exact channel anchor.
+            if ($script:SubAttempt -gt 0 -and $script:anchors.Count -lt 4 -and
                 $_.Text -match '^\s*@?\s*sa(m|rn)[o0]gub(?=\s|$)' -and $_.Text -notmatch '[-|]\s*YouTube') {
                 $null = $script:anchors.Add(@([int]($r.X/$scale),[int](($r.Y+$r.Height/2)/$scale)))
             }

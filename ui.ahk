@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.6i"                   ; shown under the title
+APP_VERSION := "0.4.6j"                   ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -1925,15 +1925,16 @@ SubWatch() {
     source := "OCR"
     state := SubPageState(txt, channelTitle, dpi, &source)
     ; Only the channel header qualifies. A clear negative label vetoes a visual match.
-    static bellWindow := 0, bellAt := 0
-    if state != -1 && RegExMatch(channelTitle, "i)^\s*(\(\d+\)\s*)?Samogub(?:\s*[-–—|]|$)") && RegExMatch(txt, "m)^BELL_MENU\r?$") {
-        if (bellWindow = win && A_TickCount - bellAt < 6000) || state = 1
+    static bellWindow := 0, bellAt := 0, bellTitle := ""
+    channel := RegExMatch(channelTitle, "i)^\s*(\(\d+\)\s*)?Samogub(?:\s*[-–—|]|$)")
+    if state != -1 && channel && RegExMatch(txt, "m)^BELL_MENU\r?$") {
+        if (bellWindow = win && bellTitle = channelTitle && A_TickCount - bellAt < 6000) || state = 1
             state := 1, source := "bell + menu"
         else
             source := "bell pending"
-        bellWindow := win, bellAt := A_TickCount
-    } else
-        bellWindow := 0
+        bellWindow := win, bellAt := A_TickCount, bellTitle := channelTitle
+    } else if state = -1 || !channel || win != bellWindow || channelTitle != bellTitle || A_TickCount - bellAt >= 6000
+        bellWindow := 0  ; a single unreadable OCR frame can fall between two good scans
     if RegExMatch(txt, "m)^LANG\t([a-zA-Z0-9-]+)", &lang)
         source .= " lang=" lang[1]
     if diag

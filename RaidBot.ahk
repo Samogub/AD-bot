@@ -992,8 +992,14 @@ SetupChecks(deep := false) {
                 seen := SeePlay(&px, &py)
             }
             diamond := !seen && PlayDiamond()             ; while the bot window is still hidden
+            ; 18.12 (player report R-DBE5, French Roblox): the game translates its buttons - JOUER, SAC, QUETE - and the bot
+            ; looks for the English words everywhere (PLAY, BAG, RAID, Create, Easy...). Read the PLAY button's word.
+            playWord := seen ? "" : Trim(RegExReplace(OcrRegion([1640, 900, 260, 90]), "\s+", " "))
             try g.Show("NA")
-            if seen
+            if !seen && RegExMatch(playWord, "i)JOUER|JUGAR|JOGAR|SPIELEN|GIOCA|GRAJ|SPELEN|SPELA|OYNA|ИГРА|MAIN|CHƠI|CHOI|PELAA|HRÁT|JÁTÉK|プレイ|플레이|玩|เล่น") {   ; the translations of PLAY (a generic "any word" also caught the Activate Windows text)
+                Screenshot("setup_nomatch")
+                Add("The game is not in English (the PLAY button says " SubStr(playWord, 1, 20) ")", "fail", "The bot reads the English words of the game. In Roblox: Esc > Settings > Language: English (or roblox.com > Settings > Account Info > Language), restart the game, then Check again.")
+            } else if seen
                 Add("The bot sees the game (PLAY button found)", "ok")
             else if diamond {                       ; 9.11: a player had another font / button style: the PLAY picture did not match
                 Screenshot("setup_nomatch")
@@ -1583,6 +1589,23 @@ Step() {
     global dimHandled                        ; was local here: the reset at the route start never reached DimRetry (only the 1st run per Start was counted/read)
     global dimMid, dimArm, routeNow, dimWinAt, xdimMapNow
     RewardsPoll()                           ; Dimension gem number read in the background
+    ; 20.12 (player report R-5F06, Jeff): a game update added a "Battery Saver" screen in AFK Infinity - black, "Wave 48 /
+    ; AUTO RUNNING / Tap anywhere to return to battle". The bot did not know it: Esc after 90 s, then Safe mode restarted Roblox
+    ; every 9 min in the middle of the run, and "Infinity ended by itself" (ENEMIES LEFT hidden). It is a run going on: tap it
+    ; away (the game's own way back) before any other check, never Esc / restart.
+    static saverAt := 0
+    if A_TickCount - saverAt > 4000 && BatterySaver() {
+        saverAt := A_TickCount, unknownSince := 0, watchStep := 0, lastFight := A_TickCount
+        global progressAt := A_TickCount                  ; watch.ahk NoProgress: the run goes on behind it
+        static saverLog := 0
+        if A_TickCount - saverLog > 300000
+            saverLog := A_TickCount, Log("Battery Saver screen (the game's Auto runs behind it) - tapping it away")
+        SetStatus("Battery Saver screen - tapping it away")
+        ClickXY(960, 560)
+        ParkMouse()
+        return
+    }
+
     prevUnknown := unknownSince              ; скидається на кожному тіку, де екран розпізнано
     unknownSince := 0
     if !prevUnknown
@@ -2827,6 +2850,22 @@ ClaimQuests() {
 ; Dimension / raid fight Step asked for it on nearly every tick, a Dimension start waited for it every 30 ms - one core busy.
 ; Only a MISS is kept (0.6 s; the BAG text OCR fallback 2 s): a miss is the expensive case, and a kept "lobby" would hold back
 ; the start of a run (the Dimension route starts the moment its fight shows). A hit is looked at again every time.
+; 20.12: the game's "Battery Saver" screen over an AFK run (black, "Battery Saver", "Tap anywhere to return to battle")
+BatterySaver() {
+    for p in [[200, 400], [1720, 400], [200, 900], [1720, 900]] {   ; mostly black: 4 pixels first, the OCR only then
+        c := Integer(PixelGetColor(p[1], p[2]))
+        if (c >> 16 & 0xFF) > 20 || (c >> 8 & 0xFF) > 20 || (c & 0xFF) > 20
+            return false
+    }
+    static missAt := -100000                                ; a black loading screen passes the pixels: its OCR at most every 3 s
+    if A_TickCount - missAt < 3000
+        return false
+    if RegExMatch(OcrRegion([560, 270, 800, 100]), "i)battery|saver") || RegExMatch(OcrRegion([560, 910, 800, 80]), "i)return\s*to\s*battle")
+        return true
+    missAt := A_TickCount
+    return false
+}
+
 PlayImg(&x, &y) {
     static at := -100000
     if A_TickCount - at <= 600

@@ -1,2 +1,4 @@
-version 0.4.6i
-~ YouTube | Automatic subscription checks now recognize the bell and support more languages.
+version 0.4.6j
+! Battery Saver | The game's new Battery Saver screen no longer makes the bot press Esc and restart Roblox - it taps it away and keeps farming
+! Game language | Setup check tells you when Roblox is not in English (JOUER instead of PLAY) and how to switch it
+~ YouTube | The subscription check reads more browser layouts (full-screen window, small icons, the bell)
