@@ -93,12 +93,17 @@ function Test-ChannelIcons($image, $anchors) {
                     [Math]::Abs($image.GetPixel($left-$pad,$mid).G-$bg) -gt 10 -or
                     [Math]::Abs($image.GetPixel($right+$pad,$mid).G-$bg) -gt 10) { continue }
                 $scale = $h/40.0
-                $inset = [int](22.0*$scale)
+                # 21.12: on a shaded button (dark theme) the edge row is read a few pixels inside the rounded ends, so
+                # look for both icons around their usual place (the real centres are 28 px in from a 40 px button's ends).
                 foreach ($dir in 1,-1) {
-                    $bell = $left+$inset; $arrow = $right-$inset
-                    if ($dir -lt 0) { $bell,$arrow = $arrow,$bell }
-                    if ((Test-ChannelGlyph $image $bell $mid $scale $bg $true) -and
-                        (Test-ChannelGlyph $image $arrow $mid $scale $bg $false)) { return $true }
+                    foreach ($ka in 22,19,16,25,28) {
+                        $arrow = if ($dir -gt 0) { $right-[int]($ka*$scale) } else { $left+[int]($ka*$scale) }
+                        if (!(Test-ChannelGlyph $image $arrow $mid $scale $bg $false)) { continue }
+                        foreach ($kb in 22,19,16,25,28,31) {
+                            $bell = if ($dir -gt 0) { $left+[int]($kb*$scale) } else { $right-[int]($kb*$scale) }
+                            if (Test-ChannelGlyph $image $bell $mid $scale $bg $true) { return $true }
+                        }
+                    }
                 }
             }
         }
@@ -107,11 +112,24 @@ function Test-ChannelIcons($image, $anchors) {
 }
 
 function Test-ChannelGlyph($image,$cx,$cy,$scale,$bg,$bell) {
+    if ($bell) {
+        # 21.12: the current YouTube outline bell (24 px icon in a 40 px button, copied from a real subscribed header):
+        # rim sides, flared base line, dome top, clapper; empty inside and around. The icon keeps its own size when
+        # the detected button height is off by a pixel or two, so also try the scale snapped to a Windows DPI step.
+        foreach ($s in @($scale, ([Math]::Round($scale*4)/4)) | Select-Object -Unique) {
+            if (Test-GlyphDots $image $cx $cy $s $bg @(-6,-2, 6,-2, -6,1, 6,1, -7,6, 0,6, 7,6, 0,-10, 0,9) `
+                @(0,-3, -3,2, 3,2, -11,-4, 11,-4, 0,-14, 0,14, -11,6, 11,6)) { return $true }
+        }
+    }
     # Points on the bell rim and clapper, or on both arms of the V.
     $dots = if ($bell) { -6,-4, 6,-4, -6,0, 6,0, -7,4, 7,4, -5,6, 0,6, 5,6, 0,10, 0,-10 }
             else { -6,-3, -4,-1, -2,1, 0,3, 2,1, 4,-1, 6,-3 }
     $gap = if ($bell) { -11,0, 11,0, -10,-8, 10,-8, 0,-14, 0,14 }
            else { 0,-4, -6,4, 6,4, 0,8, 0,-8 }
+    return (Test-GlyphDots $image $cx $cy $scale $bg $dots $gap)
+}
+
+function Test-GlyphDots($image,$cx,$cy,$scale,$bg,$dots,$gap) {
     $radius = [int][Math]::Ceiling(2.5*$scale)
     foreach ($dx in (-$radius)..$radius) {
         foreach ($dy in -1,0,1,-2,2,-3,3) {

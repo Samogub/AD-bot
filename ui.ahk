@@ -1840,6 +1840,10 @@ SubButtonText(s, standalone := false) {
     ; English Windows OCR reading the Ukrainian "Ви підписалися" with a dropdown.
     if RegExMatch(s, "i)(?:^|\s)[BВ][HИN]\s+[nп][iіl1][aдg][a-zа-яі0-9]{2,5}[cс][aа][nл][uиmn][cс][qяr](?:\s|$)")
         return 1
+    ; 21.12: English Windows OCR reading the Russian "Вы подписаны" (seen: "Bbl noanncaHbl", "Bbl noarucaHb1", "Bbl nonnwcaHb1").
+    ; Case-sensitive H: the not-yet "Подписаться" reads as "...caTbc...".
+    if RegExMatch(s, "(?:^|\s)[BВ][bь][l1I|]\s+n[o0][a-zA-Z0-9]{2,6}[cс][aа][HН][bь][l1I|](?:\s|$)")
+        return 1
     if RegExMatch(s, SUB_DONE_RE "|\b(Subscr[il1]bed|Suscrita|Inscrita|Odebíráno|Odebíráte)\b|Ви підписалися|Вы подписались")
         return 1
     return RegExMatch(StrReplace(s, " "), "已訂閱|已订阅|登録済み|구독중") ? 1 : 0
