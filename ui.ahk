@@ -1829,9 +1829,13 @@ SubButtonText(s, standalone := false) {
         return RegExMatch(s, "i)^(?:" SubStr(SUB_DONE_RE, 3) ")$") ? 1 : 0
     }
     ; English OCR may substitute Latin glyphs or lose accents. Match whole labels only.
-    if RegExMatch(s, "i)^(?:S.?abonner|Abone [o0][l1]|Odeb[ií]rat|Aboneaz[aäă]-te|Feliratkoz[aåá]s|Odoberat'?|Naro[čécö]i se|D[aä]ng k[yý]|Abon[eé]t|Gerast [aå]skri ?fandi|noa(?:nn|r1k1)caTbc[qr]|Iliannca(?:[n.u]+qcq|Tk10R)|npaTH|A60HHpaHe)$")
+    if RegExMatch(s, "i)^(?:S.?abonner|Abone [o0][l1]|Odeb[ií]rat|Aboneaz[aäă]-te|Feliratkoz[aåá]s|Odoberat'?|Naro[čécö]i se|D[aäåàáâă]ng ?k[yýÿ]|Abon[eé]t|Gerast [aå]skri ?fandi|noa(?:nn|r1k1)caTbc[qr]|Iliannca(?:[n.u]+qcq|Tk10R)|npaTH|A60HHpaHe)$")
         return -1
     if RegExMatch(s, "i)^(?:Odeb[ií]r[aåá]no|Odober[aåá]te|Naro[čécö]eni|Pretpla[ćéc]eni ste|Abon[eé]ts|[ií] [aå]skrift|D[aä] d[aä]ng k[yý]|Bbl noannca(?:H|l-l)bl|Abone alundu|npaTHTe|VIMaTe a60HaMeHT|A bonat)$")
+        return 1
+    ; 21.12 (user: a Vietnamese player was not detected): English OCR of "Đã đăng ký" with the dropdown arrow
+    ; (seen: "Då däng ky V", "Då dängkY V", "to Då dängky V")
+    if RegExMatch(s, "i)(?:^|\s)[DĐ][aäåàáâãă]\s+[dđ][aäåàáâãă]\s*ng\s*k[yýÿ](?:\s+[vV])?$")
         return 1
     if RegExMatch(StrReplace(s, " "), "未订阅|未訂閱|チャンネル登録する|구독하기")
         return -1
@@ -1963,7 +1967,7 @@ SubPageState(txt, title, dpi, &source := "") {
             label := Trim(button[1])
             source := "unmatched browser buttons"
             if RegExMatch(label, "i)\bSamogub\b") {
-                if RegExMatch(label, "i)\bunsubscribe\b|відписатися|скасувати підписку|отписаться|отменить подписку")
+                if RegExMatch(label, "i)\bunsubscribe\b|відписатися|скасувати підписку|отписаться|отменить подписку|hủy đăng ký")
                     state := 1
                 else
                     state := SubButtonText(label)
