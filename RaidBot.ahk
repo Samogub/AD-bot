@@ -97,9 +97,11 @@ DIM_DIR := A_ScriptDir "\dimension\giant\"   ; the editable copy of the run: log
 DimKind() => cfg["xdim"] = "1" && (xdimMapNow != "" || cfg["dungeon"] != "1" || XdimReady()) ? "xdim"
     : DIMS.Has(cfg["dimName"]) && !InStr(DIMS_OFF, " " cfg["dimName"] " ") ? cfg["dimName"] : "giant"
 XdimReady() {                                              ; DimKind is called many times a tick: checked again every 5 s
-    static at := 0, ok := false
+    static at := 0, ok := false, near := false
     if !at || A_TickCount - at > 5000
-        at := A_TickCount, ok := !XdimNearReset() && FileExist(DimDir("xdim", true) "log.txt")
+        at := A_TickCount, near := XdimNearReset(), ok := !near && FileExist(DimDir("xdim", true) "log.txt")
+    if near && !XdimNearReset()                            ; the pause has just ended: today's run is looked up now, else the plain Dimension starts
+        at := A_TickCount, near := false, ok := FileExist(DimDir("xdim", true) "log.txt")
     return ok
 }
 ; recordings: Giant = dimension\giant, giant2..5; Halloween / Death the same with their own name; Extreme = dimension\extreme (one run)
@@ -133,10 +135,41 @@ XdimPos(dayOff := 0) {                                     ; place of the day's 
 }
 XdimMap(dayOff := 0) => XdimCycle()[XdimPos(dayOff)]
 XdimName(id) => StrUpper(SubStr(id, 1, 1)) SubStr(id, 2)
-; around the map change it is not sure which map the game has: Extreme is not entered then (reset hour unknown yet: +-60 min)
-XdimNearReset() {
-    m := Integer(FormatTime(A_NowUTC, "H")) * 60 + Integer(FormatTime(A_NowUTC, "m")), d := Abs(m - Mod(XdimIni("xdimResetUtc", "0"), 24) * 60)
-    return Min(d, 1440 - d) <= XdimIni("xdimResetGuard", "60")
+; around the map change it is not sure which map the game has: Extreme is not entered then.
+; 24.12 (two players, R-2404 / R-FD99: "it plays Dimension / Infinity instead"): +-5 min, was +-60; the bot waits in the lobby meanwhile
+XDIM_GUARD := 5                                            ; min before and after the change (raid.ini xdimResetGuard overrides it)
+XdimGuard() => Min(180, Max(0, XdimIni("xdimResetGuard", XDIM_GUARD)))
+XdimToReset(utc := "") {                                   ; seconds to the next map change, 0..86399
+    t := utc != "" ? utc : A_NowUTC
+    s := SubStr(t, 9, 2) * 3600 + SubStr(t, 11, 2) * 60 + SubStr(t, 13, 2)
+    return Mod(Mod(XdimIni("xdimResetUtc", "0"), 24) * 3600 - s + 172800, 86400)
+}
+XdimNearReset(utc := "") {
+    d := XdimToReset(utc)
+    return Min(d, 86400 - d) <= XdimGuard() * 60
+}
+XdimClock(addMin := 0) {                                   ; the map change on the player's own clock, "HH:mm" (addMin: minutes later)
+    off := Round(DateDiff(A_Now, A_NowUTC, "Seconds") / 60)
+    m := Mod(Mod(XdimIni("xdimResetUtc", "0"), 24) * 60 + off + addMin + 5760, 1440)
+    return Format("{:02}:{:02}", m // 60, Mod(m, 60))
+}
+XdimPauseText() => XdimClock(-XdimGuard()) " - " XdimClock(XdimGuard())
+; said before it happens: once a day while the bot runs (or when Extreme is turned on), and once 10 min before the pause
+XdimPauseNote() {
+    static saidOn := "", saidSoon := ""
+    if cfg["xdim"] != "1" {
+        saidOn := ""
+        return
+    }
+    if saidOn != (day := XdimGameDay()) {
+        saidOn := day
+        Log("Extreme: the game changes the map at " XdimClock() " your time. From " XdimPauseText() " the bot waits in the lobby, then Extreme goes on")
+    }
+    left := XdimToReset() - XdimGuard() * 60
+    if left > 0 && left <= 600 && saidSoon != XdimGameDay() {
+        saidSoon := XdimGameDay()
+        Log("Extreme pauses in " Ceil(left / 60) " min: the game changes the map at " XdimClock() ". It goes on at " XdimClock(XdimGuard()))
+    }
 }
 DIM_MOBS := [820, 260, 280, 170]         ; where the first group (3 orange giants) stands at the Giant Dimension spawn
 KNOCKBACK_RAIDS := " divine "            ; лише тут бос відкидає: пошук боса й поворот камери після смерті
@@ -1508,7 +1541,11 @@ PickTarget(&why) {
         why := "Boss Rush is on" (speedWhy != "Speed Raid is off" ? " (" speedWhy ")" : "")
         return "bossrush"
     }
-    if cfg["xdim"] = "1" && DimKind() != "xdim" && !XdimNearReset()   ; Extreme on, no run for today's map: the plain Dimension plays, the player is told
+    if cfg["xdim"] = "1" && !SafeBanned("dungeon") && XdimNearReset() {   ; 24.12: no Giant / Infinity for these minutes - the bot stayed in them after the pause
+        why := "Extreme pause: the game changes the map at " XdimClock() ", goes on at " XdimClock(XdimGuard())
+        return "none"
+    }
+    if cfg["xdim"] = "1" && DimKind() != "xdim"           ; Extreme on, no run for today's map: the plain Dimension plays, the player is told
         SafeWarnNoRun("xdim")
     if (cfg["dungeon"] = "1" || cfg["xdim"] = "1") && !SafeBanned("dungeon") {
         if DimPlayable() {
@@ -1517,12 +1554,8 @@ PickTarget(&why) {
         }
         ; 9.11 (two players): Halloween / Death / Extreme ship without a run, the HUD there is not recognised and the bot sat in the
         ; dimension for good. No recorded run = not going in (and the player is told); the other modes go on.
-        if DimKind() = "xdim" && XdimNearReset()
-            speedWhy := "Extreme: near the daily map change (" Mod(XdimIni("xdimResetUtc", "0"), 24) ":00 UTC +-" XdimIni("xdimResetGuard", "60") " min) - skipped"
-        else {
-            speedWhy := "no recorded run for " DimTitle() " - Dimension skipped, record it on the Dimension page (Edit the run)"
-            SafeWarnNoRun()
-        }
+        speedWhy := "no recorded run for " DimTitle() " - Dimension skipped, record it on the Dimension page (Edit the run)"
+        SafeWarnNoRun()
     }
     ; log 18.11: Infinity was started at 56:48 and left at 57:30 for the raid (~1.5 min lost every hour). Less than 3 min to LEAVE AT
     ; and no fight going on: no new Infinity - the bot goes for the raid (the queue waits for the full hour)
@@ -1614,6 +1647,7 @@ Step() {
         Fight()
         return
     }
+    XdimPauseNote()
     goal := Target()
     ; Infinity: second fight signal - the red AUTO in the HUD; with the game's Auto on, its AUTO ON look too (a RETRY seen
     ; there on the results is harmless: LeaveInfinity handles the results before any fight code)
@@ -2072,7 +2106,12 @@ Step() {
         return
     }
     if goal = "none" {                                                    ; режими вимкнені: меню не чіпаємо
-        SetStatus("modes disabled, waiting for a fight")
+        if cfg["xdim"] = "1" && XdimNearReset() {         ; 24.12: the reason is on the strip while the bot waits
+            if xdimMapNow != "" && SeePlay(&px, &py)
+                xdimMapNow := ""                          ; in the lobby: the old map's run is over
+            SetStatus("Extreme pause: map change, goes on at " XdimClock(XdimGuard()))
+        } else
+            SetStatus("modes disabled, waiting for a fight")
         return
     }
     ; 14.11 (a raid closed by the bot): everything below acts on lobby / menu / party pictures - loadout, Bag, PLAY, the modes menu,
@@ -3936,7 +3975,7 @@ DimRetry0() {
             Log("  RETRY still on screen - pressing again")
         ClickXY(757, 795)
     } else {
-        SetStatus(RunName() " results: raid time, pressing LEAVE")
+        SetStatus(RunName() " results: " (cfg["xdim"] = "1" && XdimNearReset() ? "map change" : "raid time") ", pressing LEAVE")
         ClickXY(1350, 795)
     }
     ParkMouse()

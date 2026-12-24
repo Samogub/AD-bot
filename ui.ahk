@@ -2535,7 +2535,7 @@ PageXdim2() {
     cw := (CWD - 24) // 2, lx := CX, rx := CX + cw + 24, y0 := CY + 42
     lk := cfg["xdim"] != "1"                                  ; Extreme off: its settings are greyed out
     why := "Turn Extreme on first"
-    SRow(lx, y0, cw, "Enabled", "Replaces Dimension, enters from the lobby", 46)
+    SRow(lx, y0, cw, "Enabled", "Replaces Dimension. Waits in the lobby " FrzGet("xpause", XdimPauseText) " (your time): the game changes the map", 46)
     Sw2(lx, y0, cw, cfg["xdim"] = "1", "sw_xdim", FlipKey.Bind("xdim"))
     segItems := ["Easy", "Normal", "Nightmare", "Extreme"]
     SRow(lx, y0 + RH2, CWD, "Difficulty", lk ? why : "Which Extreme card the bot picks", SegW(segItems))
