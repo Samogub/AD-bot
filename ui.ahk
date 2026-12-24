@@ -2850,14 +2850,14 @@ DrawSidebar2() {
         NavItem2(it[1], it[2], it[3], y, curPage = it[1], SetPage.Bind(it[1]), it[1] = "modes" ? ModeNotes().Count : 0)
         y += 42
     }
-    if UpdateAvail() {                                   ; 14.11: a newer build is on GitHub (update.ahk)
-        hot := IsHot("update")
+    available := UpdateAvail(), hot := IsHot("update")
+    if available
         GradRR(12, y + 10, 166, 36, 12, "3DD68C", hot ? 255 : 215, "1FA866", hot ? 255 : 215)
-        Tx("UPDATE", "ui", 14, 1, "06210F", 12, y + 10, 166, 36, 1)
-        Hit(12, y + 10, 166, 36, "update", UpdateRun)
-    }
-    ; Signal 0 is a launcher. Eligibility and code verification stay on the server.
-    gy := y + (UpdateAvail() ? 56 : 10), hot := IsHot("gate")
+    else
+        FillRR(12, y + 10, 166, 36, 10, C.card, hot ? 255 : 180)
+    Tx(available ? "UPDATE" : "Check for updates", "ui", 13, 1, available ? "06210F" : C.hi, 12, y + 10, 166, 36, 1)
+    Hit(12, y + 10, 166, 36, "update", UpdateManual)
+    gy := y + 56, hot := IsHot("gate")
     FillRR(12, gy, 166, 36, 10, "1A0E08", hot ? 255 : 200)
     Tx(GateInstalled() ? "ARIFURETA" : "SIGNAL 0", "mono", 12, 1, hot ? "FFB070" : "E2965C", 12, gy, 166, 36, 1)
     Hit(12, gy, 166, 36, "gate", GateOpen)

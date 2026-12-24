@@ -2,7 +2,7 @@
 ; build.txt (written by make_release.ps1: yyyyMMddHHmm) = this build. The bot reads build.txt of the GitHub repository at start and
 ; every hour; a bigger number shows the UPDATE button. UPDATE: Stop, tools\update.ps1 downloads the repository and copies it over the
 ; bot folder (raid.ini, logs, screenshots and recorded runs stay), then the bot starts again.
-; No build.txt (the author's working copies) = no check, no button: they must never be overwritten from GitHub.
+; No build.txt (the author's working copies) = manual explanation only: they must never be overwritten from GitHub.
 
 UPD_REPO := "Samogub/AD-bot"
 updRemote := "", updBusy := false
@@ -21,10 +21,23 @@ UpdateAvail() {
 }
 
 ; GitHub's build.txt -> updRemote. Asynchronous: the request runs in the background and a 0.5 s timer looks for the answer, so the
-; bot loop and a recorded run are never held up (a waiting request could stop them for seconds). Any failure leaves the button hidden.
-UpdateCheck() {
-    static req := 0, t0 := 0
-    if !IsDigit(BuildLocal()) || BuildLocal() = "" || req
+; bot loop and a recorded run are never held up (a waiting request could stop them for seconds). Manual checks report failures.
+UpdateManual(*) {
+    if UpdateAvail()
+        UpdateRun()
+    else
+        UpdateCheck(true)
+}
+
+UpdateCheck(manual := false) {
+    static req := 0, t0 := 0, notify := false
+    if !IsDigit(BuildLocal()) || BuildLocal() = "" {
+        if manual
+            MsgBox("Missing or invalid build.txt. Download the latest AD Bot and keep raid.ini and the dimension folder.", "AD Bot - Update")
+        return
+    }
+    notify := notify || manual
+    if req
         return
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
@@ -33,8 +46,20 @@ UpdateCheck() {
         req.Send()
         t0 := A_TickCount
         SetTimer(Poll, 500)
-    } catch
+    } catch {
         req := 0
+        Finish(false)
+    }
+
+    Finish(ok) {
+        if !notify
+            return
+        notify := false
+        if ok && UpdateAvail()
+            UpdateRun()
+        else
+            MsgBox(ok ? "You have the latest version." : "Could not check GitHub. Please try again later.", "AD Bot - Update")
+    }
 
     Poll() {
         global updRemote
@@ -43,14 +68,15 @@ UpdateCheck() {
         if !done && A_TickCount - t0 < 20000
             return
         SetTimer(Poll, 0)
-        was := UpdateAvail()
+        was := UpdateAvail(), ok := false
         try if done && req.Status = 200 && RegExMatch(Trim(req.ResponseText), "^\d{8,14}$", &m)
-            updRemote := m[0]
+            updRemote := m[0], ok := true
         req := 0
         if UpdateAvail() && !was {
             Log("UPDATE available: build " updRemote " (this one " BuildLocal() ")")
             try UiInvalidate()
         }
+        Finish(ok)
     }
 }
 

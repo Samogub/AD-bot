@@ -10,6 +10,11 @@ try DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")   ; щоб коо�
 ; ======================= НАЛАШТУВАННЯ =======================
 GAME     := "ahk_exe RobloxPlayerBeta.exe"
 INI      := A_ScriptDir "\raid.ini"
+#Include profile.ahk
+profileEnabled := !RegExMatch(A_ScriptDir, "i)[\\/]TEST version$") && !(A_Args.Length && A_Args[1] = "shots") && IniRead(INI, "ui", "uiShots", "0") != "1"
+profileBackup := A_AppData "\AD-Bot\raid.ini"
+if profileEnabled
+    ProfileRestore(INI, profileBackup, !A_Args.Length)
 LOGFILE  := A_ScriptDir "\raid.log"                  ; "" = без логу
 
 ; Точка на кожному ромбі скіла (під текстом). Готовий скіл = кольоровий, перезарядка = сірий.
@@ -441,6 +446,12 @@ if A_Args.Length && A_Args[1] = "fight"                 ; тест бою: ли�
 ; ------------------------- Interface (see ui.ahk) -------------------------
 #Include boss_rush.ahk              ; 02.12: Boss Rush mode (TEST version) - before ui.ahk: PickTarget / the HUD read brOff, brDue
 #Include update.ahk                 ; 14.11: UPDATE button (new build on GitHub) - before ui.ahk: the HUD reads its variables at once
+if profileEnabled {
+    BotId()
+    ProfileSave(INI, profileBackup)
+    SetTimer(ProfileSave.Bind(INI, profileBackup), 60000)
+    OnExit(ProfileSave.Bind(INI, profileBackup))
+}
 #Include whatsnew.ahk               ; 24.11: "What's new" card after an update - before ui.ahk (its variables are read at start)
 #Include ui.ahk
 #Include auto_boss.ahk
