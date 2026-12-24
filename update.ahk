@@ -338,7 +338,9 @@ BotId() {
 ; raid.ini [stats] (runs, gems, tokens...). Only numbers - the site books the growth per day, so a lost send is caught
 ; up by the next one (nothing counts twice). Sent on every Stop, and with the hourly ping. Same id, no name, no IP.
 StatsTotals() {
+    ; The server uses the connection country only. Never read Windows locale or query a location service.
     q := ""
+    try q := IniRead(INI, "ui", "countryStats", "1") = "0" ? "&countryStats=0" : "&countryStats=1"
     for k in ["dimRuns", "xdimRuns", "raids", "speedRuns", "bossRuns", "infRuns", "raidGems", "speedGems", "dimGems", "xdimGems", "raidTokens", "speedTokens", "xdimCrys", "dimAcc", "restarts"] {
         v := 0
         try v := IntOr0(IniRead(INI, "stats", k "Total", "0"))

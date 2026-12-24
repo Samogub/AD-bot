@@ -317,3 +317,7 @@ Found a problem? Update first (UPDATE button), then open the **Help** page in th
 > 🖥️ **Want to keep using your PC while the bot farms?** Run it in its own Windows session with **RDPWrapper-Samogub** - the link is in our Discord.
 
 <div align="center"><sub>made by Samogub</sub></div>
+
+## Country statistics
+
+The regular statistics request lets the private dashboard count each bot ID once under its latest known connection country. A VPN can change that country. The country counter does not store IP addresses. Set `countryStats=0` under `[ui]` in `raid.ini` to skip future country updates. This does not disable ordinary counters.
