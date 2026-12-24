@@ -1,4 +1,9 @@
 ﻿; The local INI stays authoritative. Restore before the first IniRead or BotId().
+ProfileDefaultOn(path, key) {
+    value := Trim(IniRead(path, "raid", key, "1"))
+    return value = "" ? "1" : value
+}
+
 ProfileId(path) {
     id := IniRead(path, "ui", "botId", "")
     return RegExMatch(id, "^[0-9a-f]{16}$") ? id : ""

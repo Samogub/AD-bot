@@ -382,12 +382,12 @@ cfg := Map(
     "farWalk",    IniRead(INI, "raid", "farWalk", "2500"),      ; Divine: після 1/2 немає Combo -> вперед стільки ms with Q x3 (0 = вимк.)
     "soloRaid",   IniRead(INI, "raid", "soloRaid", "1"),        ; рейд: вмикати Friends Only (соло, без інших гравців)
     "raidCreate", IniRead(INI, "raid", "raidCreate", "0"),      ; рейд: 1 = власна кімната через Create (для рейдів, які мало хто ставить у Group Finder), 0 = Group Finder
-    "loadouts",   IniRead(INI, "raid", "loadouts", "1"),     ; міняти loadout: рейд - 1, Infinity або dungeon - 2, Speed Raid - 3
+    "loadouts",   ProfileDefaultOn(INI, "loadouts"),     ; міняти loadout: рейд - 1, Infinity або dungeon - 2, Speed Raid - 3
     "dimWait",    IniRead(INI, "raid", "dimWait", "3000"),       ; Dimension: ms to wait after the first enemies are seen, before the run (0 = start at once)
     "dimShift",   IniRead(INI, "raid", "dimShift", "0"),        ; Dimension: start delay, ms - wait this long after the enemies show up
     "giantDetect", IniRead(INI, "raid", "giantDetect", "1"),     ; 14.11: Giant looks for the giants on screen after RETRY (1) or waits dimReplayWait s (0)
     "hookWins",   IniRead(INI, "raid", "hookWins", "0"),        ; 16.11 (players): Discord post with a screenshot after every raid win
-    "quests",     IniRead(INI, "raid", "quests", "0"),          ; 17.11: collect finished Daily / Weekly quest rewards in the lobby
+    "quests",     ProfileDefaultOn(INI, "quests"),          ; 17.11: collect finished Daily / Weekly quest rewards in the lobby
     "skillBuf",   IniRead(INI, "raid", "skillBuf", "0"),        ; 15.11: helper for playing by hand - a held skill key is tapped until it fires
     "skillBufKeys", IniRead(INI, "raid", "skillBufKeys", "1 2 3 4 5 e r z x"),   ; Helper page: the skills the buffer works for
     "infAssist1", IniRead(INI, "raid", "infAssist1", "0"),       ; 14.11 (player): Infinity - one Esc-R-Enter at the start of a run, so Assist 1 comes out

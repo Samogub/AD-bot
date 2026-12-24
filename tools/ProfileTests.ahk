@@ -8,6 +8,14 @@ root := A_Temp "\ADBot-profile-test-" DllCall("GetCurrentProcessId") "-" A_TickC
 DirCreate(root)
 try {
     old := root "\old.ini", saved := root "\backup\raid.ini", fresh := root "\new.ini"
+    for key in ["quests", "loadouts"] {
+        path := root "\defaults.ini"
+        Check(ProfileDefaultOn(path, key) = "1", key " missing")
+        for value in ["", "0", "1"] {
+            IniWrite(value, path, "raid", key)
+            Check(ProfileDefaultOn(path, key) = (value = "" ? "1" : value), key " stored " value)
+        }
+    }
     id := "abcde12345678901", other := "1234567890abcdef"
     IniWrite(id, old, "ui", "botId")
     IniWrite("57", old, "stats", "dimRunsTotal")
