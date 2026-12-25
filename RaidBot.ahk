@@ -1703,11 +1703,16 @@ Step() {
     lobbyChk := (lastEntered = "infinity" && goal != "infinity" || lastEntered = "dungeon" || lastEntered = "bossrush" || cfg["bossAuto"] = "1" && BossFight()) && (inFight || A_TickCount - lastFight < FIGHT_STICKY)
     ; 11.11 17:05 and 14:08: PLAY / the mode cards were "seen" in the middle of a raid (AUTO ON, boss alive), the raid was cut in pieces,
     ; the bot went for Dimension, found no menu and Safe mode closed the game. The AUTO button exists only inside a run: it is never the lobby.
-    autoRun := cfg["bossAuto"] = "1" && BossFight() && RunButtonSeen()
+    raidAuto := cfg["bossAuto"] = "1" && BossFight()
+    autoRun := raidAuto && RunButtonSeen()
+    ; R-9199: keep checking during the three-minute Auto grace period, too.
+    lobbyChk := lobbyChk || (raidAuto && fightSince)
+    lobbySeen := false
     if lobbyChk && (autoOff || autoRun) {
         if A_TickCount - skipLogAt > 60000
             skipLogAt := A_TickCount, Log("lobby check skipped: AUTO button visible (" (autoRun ? "raid" : "Infinity") ")")
     } else if lobbyChk && !brBar && SeePlay(&px, &py) {
+        lobbySeen := true
         if inFight || A_TickCount - lastFight < FIGHT_STICKY - 1000
             SetStatus("lobby (PLAY visible) - not a fight, not pressing Esc-R-Enter")
         inFight := false
@@ -1715,7 +1720,7 @@ Step() {
     }
     if inFight
         realFightAt := A_TickCount                        ; the raw ENEMIES LEFT match (RunButtonSeen trusts the AUTO colours while fights are seen)
-    inFight := AutoRunOn(inFight)                         ; bossAuto: the raid / Speed Raid run stays one fight
+    inFight := AutoRunOn(inFight, autoRun, lobbySeen)
     if !inFight && autoOff {
         inFight := true
         if !autoOffLogged
@@ -2944,7 +2949,7 @@ PlayImg(&x, &y) {
         return true
     ; 14.12 (player report R-D8F8): the "Activate Windows" watermark lies over the lower half of PLAY - play_3.png = the top
     ; 28 rows of the play_2 letter cores; it shares play.png's box, so the click and the BAG fallback keep the same centre
-    if FindImg("play_3.png", &x, &y, 1500, 800, 1920, 1060)
+    if FindImg("play_3.png", &x, &y, 1500, 800, 1920, 1060) && BorderOk("play.png", x, y)
         return true
     at := A_TickCount
     return false

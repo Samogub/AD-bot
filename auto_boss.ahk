@@ -174,7 +174,8 @@ RunButtonSeen() {
     ; 06.12 (player: Speed Raid sat 75 s in the lobby after LEAVE; later 4 x 2 min "stuck at lobby"): the pink raid-world floor read
     ; as the AUTO colours. With PLAY on screen and no ENEMIES LEFT for 15 s: colours only (no AUTO picture) or right after the results
     ; (runEndAt) = 15 s; the AUTO picture itself = 2 min
-    if FindImg("play.png", &ppx, &ppy, 1500, 800, 1920, 1060) && A_TickCount - realFightAt > 15000 {
+    colour := !pic && AutoBtnByColour() != ""
+    if (pic || colour) && A_TickCount - realFightAt > 15000 && PlayImg(&ppx, &ppy) {
         if !bothSince
             bothSince := A_TickCount
         limit := pic && A_TickCount - runEndAt > 300000 ? 120000 : 15000
@@ -190,7 +191,7 @@ RunButtonSeen() {
         bothSince := 0, playStuck := false
     if pic
         return lastRes := true
-    if AutoBtnByColour() = "" {
+    if !colour {
         colSince := 0, distrust := false
         return lastRes := false
     }
@@ -212,20 +213,19 @@ RunButtonSeen() {
 ; The ENEMIES LEFT picture flickers on bright maps (4.11: one raid became 5 "fights"), so the run stays "in fight"
 ; while ENEMIES LEFT or the Auto button is seen, and after that until the lobby (PLAY) shows or 3 min pass without any sign.
 ; Returns the fight state to use instead of the raw ENEMIES LEFT result.
-AutoRunOn(rawFight) {
+AutoRunOn(rawFight, btn, lobbySeen) {
     global autoSeen, autoBtnAt, fightSince
     if cfg["bossAuto"] != "1" || !BossFight()
         return rawFight
-    pic := AutoOffVisible() || AutoOnVisible()
-    if pic
+    if btn && (AutoOffVisible() || AutoOnVisible())
         autoBtnAt := A_TickCount                            ; only the pictures: AutoEnsure uses the colours (AutoBlind) while this is 0
-    btn := pic || RunButtonSeen()                        ; 14.11: the colours too - outdated pictures must not end a running raid
     ; lobby: the run is over (or never began); ENEMIES LEFT seen here is a false hit. With the AUTO button on screen a PLAY hit is false.
     ; and only after 5 s with no sign of the run (14.11: the button is hidden for a moment at a death - a false PLAY then cut the raid)
     static btnAt := 0
     if btn
         btnAt := A_TickCount
-    if !btn && A_TickCount - btnAt > 5000 && FindImg("play.png", &px, &py, 1500, 800, 1920, 1060) {
+    ; Use Step's verdict including the watermark-safe PLAY and BAG fallbacks.
+    if !btn && A_TickCount - btnAt > 5000 && lobbySeen {
         if fightSince
             AutoRunEnd()
         return false

@@ -1,8 +1,8 @@
-version 0.4.6n
+version 0.4.6o
 + AFK Zone | Modes > General: enter as soon as idle between runs.
 ! Battery Saver | Tap the overlay away in Infinity and Raid even when text recognition misses it.
 ~ Extreme | Pause for 5 minutes instead of an hour when the map changes.
 ! Subscription check | Improved detection in dark mode, Russian and Vietnamese.
-+ Profiles | Keep your saved time and settings when moving to a fresh folder.
-~ Statistics | Report cumulative play time with fewer requests.
++ Profiles | Keep settings across upgrades and track cumulative play time.
+! Raid and Speed Raid | Fixed waiting for Auto in the lobby after a run ends.
 ~ Defaults | Quest Rewards and Loadouts start on for new profiles. Existing choices stay unchanged.
