@@ -13,11 +13,17 @@
 
 <sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.6o</code>), so you always know which build you have.</sub>
 
-<a href="https://youtu.be/Dch6x5LpQRI"><img src="https://i.ytimg.com/vi/Dch6x5LpQRI/hqdefault.jpg" width="480" alt="Watch the Anime Dimensions video on YouTube"></a>
-
-**[▶ Watch on YouTube](https://youtu.be/Dch6x5LpQRI)**
-
 <img src="docs/hero.gif" width="640" alt="AD Bot 0.4.0, HUD 2.0">
+
+## Arifureta · Premium macro for Anime Dimensions
+
+**AD Bot is free. Arifureta is an optional paid upgrade.**
+
+Record camera turns, sync your route with what’s on screen, and let Arifureta cut a run short if a wave stalls. You can also auto-roll stats on cards, pets, and accessories.
+
+<a href="https://youtu.be/Dch6x5LpQRI"><img src="docs/arifureta.png" width="640" alt="Watch Arifureta in action — premium Anime Dimensions macro"></a>
+
+**[▶ See Arifureta in action on YouTube](https://youtu.be/Dch6x5LpQRI)**
 
 </div>
 
