@@ -341,6 +341,7 @@ CompactRows(name) {
             rows.Push(CTog(CT("raid", "RAID"), CT("speed", "SPEED")))
             rows.Push(CTog(CT("infinity", "INFINITY", cfg["dungeon"] = "1" || cfg["xdim"] = "1"), CT("dungeon", "DIMENSION", cfg["xdim"] = "1")))
             rows.Push(CTog(CT("loadouts", "LOADOUTS"), CT("xdim", "EXTREME")))
+            rows.Push(CTog(CT("afkZone", "AFK ZONE")))
         case "raid":
             solo := cfg["soloRaid"] = "1"
             rows.Push({k: "pick", label: "RAID", kind: "raid"})

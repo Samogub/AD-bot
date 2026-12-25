@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.6l"                   ; shown under the title
+APP_VERSION := "0.4.6m"                   ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -3044,6 +3044,8 @@ PageGeneral() {
     Sw2(lx, y0 + RH2, cw, cfg["loadouts"] = "1", "sw_loadouts", FlipKey.Bind("loadouts"))
     SRow(lx, y0 + RH2 * 2, cw, "Quest rewards", "In the lobby: take finished Daily and Weekly quests (red ! on QUEST)", 46)
     Sw2(lx, y0 + RH2 * 2, cw, cfg["quests"] = "1", "sw_quests", FlipKey.Bind("quests"))
+    SRow(rx, y0 + RH2 * 2, cw, "AFK Zone", "Enter when idle for 7+ min. Claim rewards before the next run.", 46)
+    Sw2(rx, y0 + RH2 * 2, cw, cfg["afkZone"] = "1", "sw_afkZone", FlipKey.Bind("afkZone"))
     ev := Num("raidEvery", 1)
     SRow(rx, y0, cw, "Raid every", "Hours between raids", 140)
     Stp2(rx, y0, cw, StpFmt(ev, "h"), StepCfg.Bind("raidEvery", -1, 1, 24, 1), StepCfg.Bind("raidEvery", 1, 1, 24, 1), "raidEvery")

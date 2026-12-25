@@ -277,7 +277,7 @@ AutoClickBtn() {
 ; 14.11 (player: Auto is pressed ~10 s after the raid timer starts): a step of the bot takes ~1 s and the raid start is checked inside it. A quick
 ; timer now looks only at the OFF button while a raid / Speed Raid is the goal, and presses it. One AutoEnsure at a time (Sleep lets timers in).
 AutoWatch() {
-    if !running || cfg["bossAuto"] != "1" || !BossFight()
+    if !running || afkSince || cfg["bossAuto"] != "1" || !BossFight()
         return
     if AutoOffVisible()
         AutoEnsure()

@@ -388,6 +388,7 @@ cfg := Map(
     "giantDetect", IniRead(INI, "raid", "giantDetect", "1"),     ; 14.11: Giant looks for the giants on screen after RETRY (1) or waits dimReplayWait s (0)
     "hookWins",   IniRead(INI, "raid", "hookWins", "0"),        ; 16.11 (players): Discord post with a screenshot after every raid win
     "quests",     ProfileDefaultOn(INI, "quests"),          ; 17.11: collect finished Daily / Weekly quest rewards in the lobby
+    "afkZone",    IniRead(INI, "raid", "afkZone", "0"),
     "skillBuf",   IniRead(INI, "raid", "skillBuf", "0"),        ; 15.11: helper for playing by hand - a held skill key is tapped until it fires
     "skillBufKeys", IniRead(INI, "raid", "skillBufKeys", "1 2 3 4 5 e r z x"),   ; Helper page: the skills the buffer works for
     "infAssist1", IniRead(INI, "raid", "infAssist1", "0"),       ; 14.11 (player): Infinity - one Esc-R-Enter at the start of a run, so Assist 1 comes out
@@ -445,6 +446,7 @@ if A_Args.Length && A_Args[1] = "fight"                 ; тест бою: ли�
 
 ; ------------------------- Interface (see ui.ahk) -------------------------
 #Include boss_rush.ahk              ; 02.12: Boss Rush mode (TEST version) - before ui.ahk: PickTarget / the HUD read brOff, brDue
+#Include afk_zone.ahk
 #Include update.ahk                 ; 14.11: UPDATE button (new build on GitHub) - before ui.ahk: the HUD reads its variables at once
 if profileEnabled {
     BotId()
@@ -1664,6 +1666,8 @@ Step() {
     }
     XdimPauseNote()
     goal := Target()
+    if AfkWait(goal)
+        return
     ; Infinity: second fight signal - the red AUTO in the HUD; with the game's Auto on, its AUTO ON look too (a RETRY seen
     ; there on the results is harmless: LeaveInfinity handles the results before any fight code)
     col := lastEntered = "infinity" ? AutoBtnByColour() : ""   ; 14.11: the colours too, so outdated pictures do not cut an Infinity run
@@ -2120,6 +2124,8 @@ Step() {
         SetStatus("Dimension: RETRY pressed, waiting for the run")
         return
     }
+    if cfg["afkZone"] = "1" && AfkEnter(goal)
+        return
     if goal = "none" {                                                    ; режими вимкнені: меню не чіпаємо
         if cfg["xdim"] = "1" && XdimNearReset() {         ; 24.12: the reason is on the strip while the bot waits
             if xdimMapNow != "" && SeePlay(&px, &py)
@@ -4567,10 +4573,12 @@ MyRobloxPid() {
 ; Закрити Roblox і зайти в гру знову (протокол roblox://). Повертає true, якщо вікно гри з'явилось.
 ; mode: "auto" - спершу браузер, потім roblox://; "browser" / "proto" - лише цей спосіб (тест, без паузи 10 min)
 RestartRoblox(why, mode := "auto", gap := RESTART_GAP) {
+    global afkSince
     global lastRestart, fightSince, portraitSig, walkAt, noGameSince, lastFight, dimRunAt, dimRetryAt, routeDone, retryPending, xdimStartAt, problemNote
     if mode = "auto" && A_TickCount - lastRestart < gap && lastRestart
         return false
     lastRestart := A_TickCount
+    afkSince := 0
     ; 05.11 18:58: the run watch (no RETRY 2 min) outlived the restart and restarted Roblox again while the raid loadout was being chosen
     dimRunAt := 0, dimRetryAt := 0, routeDone := false, retryPending := false, xdimStartAt := 0
     SetStatus("restarting Roblox: " why)

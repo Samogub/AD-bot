@@ -27,6 +27,11 @@ GameFrozen() {
         }
     } else
         hungSince := 0
+    ; A quiet AFK room can be static. Still check Windows responsiveness above.
+    if afkSince {
+        sig := "", since := 0
+        return ""
+    }
     WinGetClientPos &x, &y, &w, &h, GAME
     y += 60, h -= 60                                      ; below the bot's own strip at the top
     if w < 100 || h < 100
