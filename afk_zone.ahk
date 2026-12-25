@@ -1,6 +1,6 @@
 ; AFK is lobby downtime only. PickTarget also returns "raid" while waiting for the next hour.
 afkSince := 0
-AfkIdle(goal, margin) {
+AfkIdle(goal, margin := 75) {
     if cfg["afkZone"] != "1" || (goal != "none" && goal != "raid") || cfg["fightOnly"] = "1"
         return false
     if cfg["xdim"] = "1" && XdimNearReset()
@@ -34,7 +34,8 @@ AfkEnter(goal) {
     checkAt := A_TickCount + 1500
     if RunButtonSeen()
         return false
-    if !AfkIdle(goal, 420) {
+    ; Use the same CLAIM window for entry and exit to avoid bouncing back into AFK.
+    if !AfkIdle(goal) {
         SetStatus("AFK Zone: next run soon, staying in the lobby")
         return true
     }
@@ -50,7 +51,7 @@ AfkEnter(goal) {
     if AfkMenu() {
         ; Check the actual card label. A seasonal menu can put another mode in this slot.
         label := OcrRegion([1340, 314, 205, 80])
-        if !running || !WinActive(GAME) || !AfkMenu() || !AfkIdle(PickTarget(&reason), 420)
+        if !running || !WinActive(GAME) || !AfkMenu() || !AfkIdle(PickTarget(&reason))
             return true
         if !RegExMatch(label, "i)\bAFK\b|Gems\s*/?\s*Raid\s*Token") {
             Log("AFK Zone: cannot confirm the top card, retry in 30 s")
@@ -69,7 +70,7 @@ AfkEnter(goal) {
         return false
     if cfg["quests"] = "1" && ClaimQuests()
         return true
-    if running && WinActive(GAME) && AfkIdle(PickTarget(&reason), 420) {
+    if running && WinActive(GAME) && AfkIdle(PickTarget(&reason)) {
         SetStatus("AFK Zone: opening PLAY")
         ClickImg("play.png", x, y)
         ParkMouse()
@@ -111,7 +112,7 @@ AfkWait(goal) {
     if !afkSince
         afkSince := A_TickCount
     progressAt := A_TickCount, unknownSince := 0, watchStep := 0
-    if !AfkIdle(goal, 75) || claimAt {
+    if !AfkIdle(goal) || claimAt {
         if (!claimAt || A_TickCount - claimAt >= 12000) && running && WinActive(GAME) {
             SetStatus("AFK Zone: claiming rewards and returning to the lobby")
             Log("AFK Zone: CLAIM for " goal)

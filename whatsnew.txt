@@ -1,5 +1,5 @@
-version 0.4.6m
-+ AFK Zone | Modes > General: collect AFK rewards while waiting for the next run.
+version 0.4.6n
++ AFK Zone | Modes > General: enter as soon as idle between runs.
 ! Battery Saver | Tap the overlay away in Infinity and Raid even when text recognition misses it.
 ~ Extreme | Pause for 5 minutes instead of an hour when the map changes.
 ! Subscription check | Improved detection in dark mode, Russian and Vietnamese.

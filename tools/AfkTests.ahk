@@ -32,28 +32,32 @@ Check(ok,name) {
         throw Error(name)
     count++
 }
-Check(!AfkIdle("none",420),"off")
+Check(!AfkIdle("none"),"off")
 cfg["afkZone"]:="1"
-Check(AfkIdle("none",420),"idle")
+Check(AfkIdle("none"),"idle")
 for mode in ["dungeon","speed","bossrush","infinity"]
-    Check(!AfkIdle(mode,420),mode)
+    Check(!AfkIdle(mode),mode)
 cfg["raid"]:="1"
-Check(AfkIdle("raid",420),"raid only waiting")
+Check(AfkIdle("raid"),"raid only waiting")
 minutes:=4
-Check(!AfkIdle("raid",420),"raid open")
+Check(!AfkIdle("raid"),"raid open")
 raidDoneKey:="current"
-Check(AfkIdle("raid",420),"already done")
+Check(AfkIdle("raid"),"already done")
 remaining:=350
-Check(!AfkIdle("raid",420) && AfkIdle("raid",75),"no short visit")
+Check(AfkIdle("raid"),"short gap before raid")
 remaining:=220
-Check(!AfkIdle("raid",75),"claim before raid")
+Check(!AfkIdle("raid"),"claim before raid")
 cfg["raid"]:="0", cfg["speed"]:="1", speedDue:=DateAdd(A_Now,60,"Seconds")
-Check(!AfkIdle("none",75),"speed soon")
-cfg["speed"]:="0", cfg["bossRush"]:="1", brDue:=A_TickCount+50000
-Check(!AfkIdle("none",75),"boss soon")
+Check(!AfkIdle("none"),"speed soon")
+speedDue:=DateAdd(A_Now,120,"Seconds")
+Check(AfkIdle("none"),"two minutes until speed")
+cfg["raid"]:="1", remaining:=350
+Check(AfkIdle("raid"),"raid and speed waiting")
+cfg["raid"]:="0", cfg["speed"]:="0", cfg["bossRush"]:="1", brDue:=A_TickCount+50000
+Check(!AfkIdle("none"),"boss soon")
 cfg["bossRush"]:="0", cfg["xdim"]:="1", reset:=true
-Check(!AfkIdle("none",420),"extreme reset")
-cfg["xdim"]:="0"
+Check(!AfkIdle("none"),"extreme reset")
+cfg["xdim"]:="0", cfg["speed"]:="1", speedDue:=DateAdd(A_Now,120,"Seconds")
 Check(AfkEnter("none") && clicks.Length=1 && clicks[1]="1360,318","card")
 scene:="partial"
 Check(!AfkScreen(),"missing label")
