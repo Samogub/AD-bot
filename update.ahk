@@ -337,10 +337,27 @@ BotId() {
 ; 06.12 (the user: stats from every bot on the site): the pings also carry the bot's ALL-TIME counters from
 ; raid.ini [stats] (runs, gems, tokens...). Only numbers - the site books the growth per day, so a lost send is caught
 ; up by the next one (nothing counts twice). Sent on every Stop, and with the hourly ping. Same id, no name, no IP.
+StatsStartClock() {
+    global StatsOrigin, StatsBase, StatsSession
+    StatsOrigin := DllCall("GetTickCount64", "Int64")
+    StatsBase := 0, StatsSession := ""
+    try StatsBase := Max(0, IntOr0(IniRead(INI, "ui", "statsActiveSec", "0")))
+    try StatsSession := IniRead(INI, "ui", "statsClockId", "")
+    if !RegExMatch(StatsSession, "^[0-9]{9}$") {
+        StatsSession := Random(100000000, 999999999)
+        try IniWrite(StatsSession, INI, "ui", "statsClockId")
+    }
+}
 StatsTotals() {
+    global StatsOrigin, StatsBase, StatsSession
     ; The server uses the connection country only. Never read Windows locale or query a location service.
     q := ""
     try q := IniRead(INI, "ui", "countryStats", "1") = "0" ? "&countryStats=0" : "&countryStats=1"
+    if IsSet(StatsOrigin) {
+        elapsed := StatsBase + Floor((DllCall("GetTickCount64", "Int64") - StatsOrigin) / 1000)
+        try IniWrite(elapsed, INI, "ui", "statsActiveSec")
+        q .= "&sid=" StatsSession "&elapsed=" elapsed
+    }
     for k in ["dimRuns", "xdimRuns", "raids", "speedRuns", "bossRuns", "infRuns", "raidGems", "speedGems", "dimGems", "xdimGems", "raidTokens", "speedTokens", "xdimCrys", "dimAcc", "restarts"] {
         v := 0
         try v := IntOr0(IniRead(INI, "stats", k "Total", "0"))

@@ -1117,6 +1117,7 @@ Start() {
     DimMidCheck()
     PlaceId()                                             ; поки гра запущена - запам'ятовуємо, куди перезаходити
     OcrServer()                                         ; OCR-сервер вантажиться заздалегідь
+    StatsStartClock()
     running := true
     WebhookPost("**AD Bot** " FormatTime(, "HH:mm") " - started")
     WatchdogStart()                                       ; watch.ahk: restarts the bot if it dies or blocks
@@ -1637,8 +1638,11 @@ Step() {
     ; AUTO RUNNING / Tap anywhere to return to battle". The bot did not know it: Esc after 90 s, then Safe mode restarted Roblox
     ; every 9 min in the middle of the run, and "Infinity ended by itself" (ENEMIES LEFT hidden). It is a run going on: tap it
     ; away (the game's own way back) before any other check, never Esc / restart.
-    static saverAt := 0
-    if A_TickCount - saverAt > 4000 && BatterySaver() {
+    static saverAt := -4000
+    if BatterySaver() {
+        ; While the overlay fades, never treat its hidden HUD as the end of Infinity.
+        if !running || !WinActive(GAME) || A_TickCount - saverAt < 4000
+            return
         saverAt := A_TickCount, unknownSince := 0, watchStep := 0, lastFight := A_TickCount
         global progressAt := A_TickCount                  ; watch.ahk NoProgress: the run goes on behind it
         static saverLog := 0
@@ -2902,15 +2906,25 @@ ClaimQuests() {
 ; the start of a run (the Dimension route starts the moment its fight shows). A hit is looked at again every time.
 ; 20.12: the game's "Battery Saver" screen over an AFK run (black, "Battery Saver", "Tap anywhere to return to battle")
 BatterySaver() {
-    for p in [[200, 400], [1720, 400], [200, 900], [1720, 900]] {   ; mostly black: 4 pixels first, the OCR only then
+    dark := 0
+    for p in [[200, 400], [1720, 400], [200, 900], [1720, 900]] {
         c := Integer(PixelGetColor(p[1], p[2]))
-        if (c >> 16 & 0xFF) > 20 || (c >> 8 & 0xFF) > 20 || (c & 0xFF) > 20
+        if (c >> 16 & 0xFF) <= 20 && (c >> 8 & 0xFF) <= 20 && (c & 0xFF) <= 20
+            dark++
+        else if A_Index - dark > 1
             return false
     }
+    ; Same artwork for Infinity and Raid. Do not rely on wave, timer or damage text.
+    ; Check both halves of the mint battery and the orange title before trying OCR.
+    if PixelSearch(&sx, &sy, 894, 172, 953, 281, 0x7EE5B8, 32)
+        && PixelSearch(&sx, &sy, 968, 172, 1034, 281, 0x7EE5B8, 32)
+        && PixelSearch(&sx, &sy, 775, 268, 922, 360, 0xFFB080, 34)
+        && PixelSearch(&sx, &sy, 994, 268, 1146, 360, 0xFFB080, 34)
+        return true
     static missAt := -100000                                ; a black loading screen passes the pixels: its OCR at most every 3 s
     if A_TickCount - missAt < 3000
         return false
-    if RegExMatch(OcrRegion([560, 270, 800, 100]), "i)battery|saver") || RegExMatch(OcrRegion([560, 910, 800, 80]), "i)return\s*to\s*battle")
+    if RegExMatch(OcrRegion([560, 245, 800, 145]), "i)battery\s*saver") || RegExMatch(OcrRegion([560, 875, 800, 135]), "i)return\s*to\s*battle")
         return true
     missAt := A_TickCount
     return false

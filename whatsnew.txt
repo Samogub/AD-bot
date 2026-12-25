@@ -1,4 +1,7 @@
-version 0.4.6k
-! Signal 0 | The button appears at startup without waiting for a server response
-+ Compact mode | Open System to find Signal 0 or launch Arifureta if installed
-~ Trial access | New video trials last 4 days. The terminal shows your actual end date and time
+version 0.4.6l
+! Battery Saver | Tap the overlay away in Infinity and Raid even when text recognition misses it.
+~ Extreme | Pause for 5 minutes instead of an hour when the map changes.
+! Subscription check | Improved detection in dark mode, Russian and Vietnamese.
++ Profiles | Keep your saved time and settings when moving to a fresh folder.
+~ Statistics | Report cumulative play time with fewer requests.
+~ Defaults | Quest Rewards and Loadouts start on for new profiles. Existing choices stay unchanged.
