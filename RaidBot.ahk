@@ -2197,6 +2197,14 @@ Step() {
         return
     }
     partySince := 0
+    ; R-842F: Speed Raid starts from PLAY, even when Infinite Mode was not recognised.
+    if goal = "speed" && dimWinAt && FindImg("create_tab.png", &gx, &gy) {
+        SetStatus("closing Dimension for Speed Raid")
+        ClickXY(1227, 261)
+        ParkMouse()
+        Sleep 1000
+        return
+    }
     if FindImg("create_final.png", &x, &y) {                              ; налаштування рейду / данжу
         if lastEntered = "dungeon" && goal = "dungeon" && !friendsDone {  ; set the options first, never press Create with wrong ones
             friendsDone := DungeonSetup(x, y)
@@ -2296,7 +2304,7 @@ Step() {
         }
         return
     }
-    if hasInf && goal = "infinity" {
+    if hasInf && goal = "infinity" && InfinityCreateReady(ix, iy) {
         SetStatus("selecting Infinite Mode")
         SetEntered("infinity")
         ClickXY(ix + INF_OFFSET[1], iy + INF_OFFSET[2])
@@ -2304,7 +2312,7 @@ Step() {
         Sleep 1500
         return
     }
-    if hasInf {                                                           ; список данжів, але час рейду
+    if hasInf && goal != "infinity" {                                     ; список данжів, але час рейду
         SetStatus("closing the dungeon list (raid time)")
         ClickXY(1227, 261)                                                ; хрестик вікна
         ParkMouse()
@@ -3172,6 +3180,9 @@ PickRaidByName(rd, isRaid := true, btn := "i)reate", clickX := RAID_CREATE_X) {
     Sleep 1500                                            ; 4.11: the list keeps sliding after the wheel - OCR read an empty moving list
     prev := "-", empty := 0, same := 0
     Loop 80 {
+        ; R-842F: the title may only become visible after scrolling back up.
+        if !isRaid && rd[3] = "Infinite Mode" && PickVisibleInfinity()
+            return true
         lines := OcrRegion(b, true)
         if !lines.Length && ++empty <= 4 {                 ; nothing read: the list is still moving - read again, do not scroll
             Sleep 700
@@ -3330,14 +3341,42 @@ EnterDimGF(x, y) {
 }
 DimShortName() => DIMS.Has(DimKind()) ? DIMS[DimKind()][1] : "Giant Dimension"
 
-; Infinite Mode in the Create list by name; after a miss, waits a minute before searching again
-PickInfinity() {
-    static retryAt := 0
-    if A_TickCount < retryAt
+; R-842F: infinite_2.png ignores anti-aliased edges. Keep the title and
+; both orange sides of its Create button inside the visible list.
+InfinityCreateReady(ix, iy) {
+    x := ix + INF_OFFSET[1], y := iy + INF_OFFSET[2]
+    if ix < RAID_LIST[1] || ix > 1100 || iy < RAID_LIST[2] || y + 18 > RAID_LIST[2] + RAID_LIST[4]
         return false
+    for dx in [-52, 52] {
+        c := Integer(PixelGetColor(x + dx, y))
+        r := (c >> 16) & 255, g := (c >> 8) & 255, b := c & 255
+        if r < 185 || g < 45 || r - g < 40 || r - b < 75
+            return false
+    }
+    return true
+}
+
+PickVisibleInfinity() {
+    if !FindImg("infinite.png", &ix, &iy, 1040, 340, 1260, 910) || !InfinityCreateReady(ix, iy)
+        return false
+    SetStatus("selecting Infinite Mode")
+    ClickXY(ix + INF_OFFSET[1], iy + INF_OFFSET[2])
+    ParkMouse()
+    return true
+}
+
+PickInfinity() {
     if PickRaidByName(["", 0, "Infinite Mode", "i)Infinite"], false)
         return true
-    retryAt := A_TickCount + 60000
+    ; A failed OCR pass returns the list to the top. Do not loop on Create.
+    if PickVisibleInfinity()
+        return true
+    if running && FindImg("create_tab.png", &gx, &gy) {
+        SetStatus("Infinite Mode not found - reopening Dimension")
+        ClickXY(1227, 261)
+        ParkMouse()
+        Sleep 1000
+    }
     return false
 }
 
