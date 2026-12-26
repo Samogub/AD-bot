@@ -2140,7 +2140,9 @@ Step() {
             if xdimMapNow != "" && SeePlay(&px, &py)
                 xdimMapNow := ""                          ; in the lobby: the old map's run is over
             SetStatus("Extreme pause: map change, goes on at " XdimClock(XdimGuard()))
-        } else
+        } else if cfg["bossRush"] = "1" && !brOff && A_TickCount < brDue
+            SetStatus("Boss Rush: next attempt in " Ceil((brDue - A_TickCount) / 60000) " min")
+        else
             SetStatus("modes disabled, waiting for a fight")
         return
     }

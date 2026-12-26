@@ -91,6 +91,40 @@ BrNewRun() {
     brRetries := 0, brCounted := false, brRunAt := A_TickCount
 }
 
+; Only use the fixed slot when its artwork matches. The menu order changes
+; during events, so the third slot alone is never evidence of Boss Rush.
+BrSlotMatches(px) {
+    ; Offsets in the 340 x 130 capture at (1180, 540). Avoid ticket text.
+    static samples := [[30,30,0xFAE8F6],[70,50,0xFCFDFF],[130,30,0xDEC4D1],
+        [170,70,0x2E2020],[210,30,0x774C55],[230,70,0xA53946],
+        [270,50,0xCB8C85],[330,50,0xFFFBFC],[10,100,0xECD052],
+        [110,100,0x876CF1],[150,100,0x9A6BF9]]
+    hits := 0
+    for p in samples {
+        c := NumGet(px, (p[2] * 340 + p[1]) * 4, "UInt")
+        for shift in [0, 8, 16] {
+            if Abs(((c >> shift) & 255) - ((p[3] >> shift) & 255)) > 48
+                break
+            if shift = 16
+                hits++
+        }
+    }
+    return hits >= 9
+}
+
+BrCardFallback() {
+    b := BR_MENU_COL
+    if FindImg("br_label.png", &x, &y, b[1], b[2], b[1]+b[3], b[2]+b[4]) {
+        Log("  Boss Rush: card found by label image")
+        return y + 9
+    }
+    if BrSlotMatches(GrabPixels(1180, 540, 340, 130)) {
+        Log("  Boss Rush: verified card artwork at fixed position")
+        return 653
+    }
+    return 0
+}
+
 ; modes menu is open: the BOSS RUSH card (right column, OCR) -> window -> Start. Returns true when it acted.
 BossRushEnter() {
     global brDue, brNoMenu
@@ -107,6 +141,8 @@ BossRushEnter() {
         if RegExMatch(ln[2], "i)RAID|DIMENS|INFINI|SPEED|TOWER|MODE")
             menuText := true
     }
+    if !cy
+        cy := BrCardFallback()
     if !cy && !menuText && ++brNoMenu <= 3 {              ; no menu words at all: not the modes menu - no click, no 10 min pause (3 times max)
         Log("  Boss Rush: the menu was not really open - no card search")
         Sleep 1500
@@ -124,6 +160,8 @@ BossRushEnter() {
     }
     opened := false
     Loop 2 {
+        if !running || !WinActive(GAME)
+            return false
         ClickXY(1360, cy - 45)                            ; the card art above its title
         ParkMouse()
         t0 := A_TickCount
