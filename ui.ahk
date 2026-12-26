@@ -41,7 +41,7 @@ ThemeLoad() {
     o.lite := base.lite
     o.bfg := base.HasOwnProp("bfg") ? base.bfg : "FFFFFF"      ; text on the accent buttons (dark on light buttons)
     o.knob := base.HasOwnProp("knob") ? base.knob : "FFFFFF"   ; the knob of a switch that is on
-    o.stars := base.HasOwnProp("stars") ? base.stars : 0     ; twinkling stars over the backdrop
+    o.stars := base.HasOwnProp("stars") ? base.stars : 0     ; stars over the backdrop
     o.glow := base.HasOwnProp("glow") ? base.glow : 1        ; strength of the backdrop glows
     return o
 }
@@ -128,7 +128,7 @@ WebBack(wParam, lParam, msg, hwnd) {
         webAway := false
 }
 setupOpen := false                       ; the Setup check opened again from the menu
-setupBanner := "", setupBackSkin := ""   ; yellow plate (what went wrong while the bot ran) and the skin to go back to
+setupBanner := ""
 setupRan := false, setupRes := []        ; results of the last Check
 uiStatus := "stopped"
 uiLog := []                              ; last log lines shown in the bottom panel
@@ -138,20 +138,101 @@ curTab := IniRead(INI, "ui", "tab", "")                  ; tab of the Modes page
 popOpen := ""                            ; id of the open pop-up list (Pick/Pop widgets), "" = none
 popDraw := ""                            ; pop-up asked for in the frame being drawn (drawn last by DrawPop)
 shotExtra := ""                          ; UiShots only: extra drawing before the pop-up (widget demo)
-; HUD 2.0 step 16: animation engine (skin = full only). animVal: key -> {tgt, from, t0, dur, seen}; one timer AnimTick
+; HUD 2.0 step 16: animation engine. animVal: key -> {tgt, from, t0, dur, seen}; one timer AnimTick
 animVal := Map(), animNow := A_TickCount, animFake := -1   ; animFake >= 0: fixed clock (UiShots anim test)
 animTest := false, animFrame := false, animOnTimer := false, animDirty := false, animSlow := false
-animFrames := 0, animMaxMs := 0, animFrameNo := 0, animSumMs := 0, animTimerRes := false, animBusy := false
-OnExit(AnimResEnd)                                       ; timer resolution is paired: end it on exit if an animation left it raised
+animFrames := 0, animMaxMs := 0, animFrameNo := 0, animSumMs := 0, animBusy := false
 pgLast := "", pgKind := ""               ; page slide: last page|tab, "nav" (whole page) or "tab" (under the tab row)
 frz := Map()                             ; values read from the ini, kept while an animation runs (no ini reads per frame)
 RH2 := 56                                ; row height of the Modes settings rows (SRow)
 curPage := PageNorm(IniRead(INI, "ui", "page", "home"), &curTab)
 if curPage = "setup"                     ; the Setup page is not remembered between runs
     curPage := "home"
-skin := IniRead(INI, "ui", "skin", "full") = "compact" && setupDone && subDone ? "compact" : "full"   ; the Setup card exists only in the full skin
-cOpen := " " IniRead(INI, "ui", "cOpen", "") " "         ; open groups of the compact skin, space separated
-#Include ui_compact.ahk
+; In-game status strip
+GoalKey() => lastEntered != "" ? lastEntered : runGoal
+; Solid black strip (no alpha: the bot reads the screen colours), 1px faint border, fixed size, not scaled by UI_K.
+; Click-through like the old mini bar. Drawn with GDI+ into a bitmap and BitBlt, redrawn only when its content changes.
+HB_W := 600, HB_H := 24
+sumG := 0                                   ; session summary window (summary.ahk); here so UiClick / UiPaint can read it early
+hb := 0, hbW := HB_W, hbKey := "", hbBmp := 0
+runGoal := ""                               ; goal of the running bot, set by Target()
+
+HotbarShow() {
+    global hb, hbW, hbKey
+    if !hb {
+        hb := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 -DPIScale")
+        hb.BackColor := "000000"
+    }
+    hbW := Min(HB_W, GAME_W - 40)
+    hb.Show("x" ((GAME_W - hbW) // 2) " y24 w" hbW " h" HB_H " NoActivate")
+    DllCall("SetWindowRgn", "ptr", hb.Hwnd, "ptr", DllCall("CreateRoundRectRgn", "int", 0, "int", 0, "int", hbW + 1, "int", HB_H + 1, "int", 24, "int", 24, "ptr"), "int", 1)
+    hbKey := ""
+    MiniUpdate()
+}
+
+HotbarHide() {
+    if hb
+        hb.Hide()
+}
+
+HotbarDraw(raidT, speedT, status) {
+    global hbKey, hbBmp, gr
+    if !hb || !running
+        return
+    goal := cfg["fightOnly"] = "1" ? "fight" : GoalKey()
+    gt := goal = "raid" ? "Raid" : goal = "speed" ? "Speed" : goal = "infinity" ? "Inf" : goal = "dungeon" ? "Dim" : goal = "fight" ? "Fight" : "Idle"
+    head := gt " · run " SessRuns()
+    upd := UpdateAvail()                                  ; 14.11: a new build on GitHub - the bar says so (F2 stops, then UPDATE in the window)
+    key := head "|" raidT "|" speedT "|" status "|" hbW "|" upd
+    if key != hbKey || !hbBmp {
+        hbKey := key
+        real := gr
+        cv := Canvas(hbW, HB_H, "000000")
+        gr := cv[2]
+        StrokeRR(0, 0, hbW, HB_H, 12, "FFFFFF", 51)
+        Dot(12, 8, 8, "9B111E", 255)
+        x := 28
+        Tx(head, "title", 11, 0, "DDDDDD", x, 0, 220, HB_H)
+        x += TxW(head, "title", 11, 0) + 14
+        if raidT != "" {
+            t := "raid " raidT
+            Tx(t, "title", 11, 0, "777777", x, 0, 120, HB_H)
+            x += TxW(t, "title", 11, 0) + 14
+        }
+        if speedT != "" {
+            t := "spd " speedT
+            Tx(t, "title", 11, 0, "777777", x, 0, 120, HB_H)
+            x += TxW(t, "title", 11, 0) + 14
+        }
+        rt := upd ? "UPDATE ready · F2" : "F2 · F3"
+        rw := TxW(rt, "title", 11, upd)
+        Tx(rt, "title", 11, upd, upd ? "3DD68C" : "666666", hbW - 14 - rw, 0, rw + 6, HB_H, 2)
+        if hbW - 14 - rw - 12 - x > 20
+            Tx(status, "title", 11, 0, "DDDDDD", x, 0, hbW - 14 - rw - 12 - x, HB_H)   ; cut with an ellipsis (StrFmt trimming)
+        hbmNew := ToHbm(cv)
+        gr := real
+        if hbBmp
+            DllCall("DeleteObject", "ptr", hbBmp)
+        hbBmp := hbmNew
+        HotbarBlit()
+    }
+}
+
+; copy the cached bar onto its window (also called from WM_PAINT with the paint hdc)
+HotbarBlit(hdc := 0) {
+    if !hbBmp
+        return
+    own := !hdc
+    if own
+        hdc := DllCall("GetDC", "ptr", hb.Hwnd, "ptr")
+    mdc := DllCall("CreateCompatibleDC", "ptr", hdc, "ptr")
+    old := DllCall("SelectObject", "ptr", mdc, "ptr", hbBmp, "ptr")
+    DllCall("BitBlt", "ptr", hdc, "int", 0, "int", 0, "int", hbW, "int", HB_H, "ptr", mdc, "int", 0, "int", 0, "uint", 0x00CC0020)
+    DllCall("SelectObject", "ptr", mdc, "ptr", old)
+    DllCall("DeleteDC", "ptr", mdc)
+    if own
+        DllCall("ReleaseDC", "ptr", hb.Hwnd, "ptr", hdc)
+}
 #Include video.ahk                       ; 07.12: the latest channel video on Home (WebView2)
 
 g := Gui("-Caption -DPIScale", "AD Bot")   ; 08.12 (user): not always on top - it goes behind other windows like any app          ; sizes already include UI_K (DPI)
@@ -170,7 +251,7 @@ OnExit((*) => (OnMessage(0xF, UiPaint, 0), OnMessage(0x201, UiClick, 0), OnMessa
 g.OnEvent("Close", (*) => ExitApp())
 
 ; Hotbar for one monitor: while the bot runs the big window would cover the game (the bot looks for images on
-; the screen), so only the Monoline strip (HotbarShow, ui_compact.ahk) is shown at the top centre, in both skins.
+; the screen), so only the status strip is shown at the top centre.
 
 g.Show("Hide w" PW " h" PH)
 DllCall("SetWindowRgn", "ptr", g.Hwnd, "ptr", DllCall("CreateRoundRectRgn", "int", 0, "int", 0, "int", PW + 1, "int", PH + 1, "int", Round(28 * UI_K), "int", Round(28 * UI_K), "ptr"), "int", 1)
@@ -183,8 +264,6 @@ if UI_SHOTS {                                            ; HUD test: "RaidBot.ah
         UiShots()
     ExitApp
 }
-if skin = "compact"
-    SkinSize()
 try FileExist(A_ScriptDir "\Make_Report_Zip.bat") && FileExist(A_ScriptDir "\Send_Report.bat") && FileDelete(A_ScriptDir "\Send_Report.bat")   ; 13.12: renamed in 0.4.6 (UPDATE copies, never deletes); the old name made players think the report was sent
 WhatsNewCheck()                                          ; 24.11: a new build not seen yet -> the "What's new" card (whatsnew.ahk)
 UiCompute()
@@ -193,10 +272,9 @@ Layout()
 SetTimer(UiTick, 500)
 VideoStart()
 SetTimer(MusicTickFull, 1000)
-SetTimer(StarTick, 200)                                  ; star animation: about 5 frames a second, only for themes with stars
 
 ; ------------------------------ public hooks used by the bot ------------------------------
-UiInvalidate() => IsSet(g) && SetTimer(UiRender, -20)   ; not before the window exists (a log line during start-up)
+UiInvalidate() => IsSet(g) && !running && SetTimer(UiRender, -20)
 PaintRun() => UiInvalidate()
 
 UiSetStatus(text) {
@@ -232,19 +310,10 @@ Layout() {
     layoutMons := MonitorGetCount()
     if running {
         g.Hide()
-        static hbFullLogged := false
-        if skin != "compact" && !hbFullLogged {
-            hbFullLogged := true
-            Log("ui: hotbar monoline (full skin)")
-        }
         HotbarShow()
         return
     }
     HotbarHide()
-    fade := skin = "compact" && !DllCall("IsWindowVisible", "ptr", g.Hwnd)   ; fade in only when the window appears
-    if fade
-        CompactFadePrep()
-    ; 06.11: on the monitor with the mouse (where the user opened it), not always the second one
     pt := Buffer(8, 0)
     DllCall("GetCursorPos", "ptr", pt)
     mx := NumGet(pt, 0, "int"), my := NumGet(pt, 4, "int")
@@ -257,25 +326,14 @@ Layout() {
         }
     }
     g.Show("x" (l + (r - l - PW) // 2) " y" (t + (b - t - PH) // 2) " NoActivate")
-    if fade
-        CompactFadeStart()
 }
 
-StarTick() {
-    if routePlaying                                      ; 18.11: no full redraw while the recorded route plays (its key timing)
-        return
-    if animOnTimer && skin = "full"                      ; AnimTick draws the frames (stars too) while an animation runs
-        return
-    if (C.stars && skin = "full" || skin = "compact") && DllCall("IsWindowVisible", "ptr", g.Hwnd)   ; compact: the moving neon on grey text
-        UiRender()
-}
-
-; ------------------------------ animation engine (HUD 2.0 step 16, skin = full only) ------------------------------
+; ------------------------------ animation engine (HUD 2.0 step 16) ------------------------------
 ; Values are tweened when their TARGET changes: AnimTarget(key, target, ms) returns the value to draw now. A key that was not
-; drawn in the previous frame (new page, new widget) starts at once at its target. One timer (AnimTick, 16 ms) redraws the
-; window while an animation runs and switches itself off. ease-out cubic by time, like ThemeTick.
+; drawn in the previous frame (new page, new widget) starts at once at its target. One timer (AnimTick, 32 ms) redraws the
+; window while an animation runs and switches itself off. ease-out cubic by time, based on elapsed time.
 AnimOn() {
-    if skin != "full" || running
+    if running
         return false
     if UI_SHOTS
         return animTest
@@ -330,33 +388,14 @@ AnimKick() {
     if animOnTimer || UI_SHOTS
         return
     animOnTimer := true, animFrames := 0, animMaxMs := 0, animSumMs := 0
-    AnimResBegin()
-    SetTimer(AnimTick, 8)                                ; 16 ms was rounded up to 2 system ticks (31 ms = 30 fps); 1 ms resolution + 8 ms = ~60+ fps
-}
-
-; timeBeginPeriod(1) only while an animation series runs (once, flag), never while the bot runs
-AnimResBegin() {
-    global animTimerRes
-    if animTimerRes || running
-        return
-    animTimerRes := true
-    DllCall("winmm\timeBeginPeriod", "uint", 1)
-}
-
-AnimResEnd(*) {
-    global animTimerRes
-    if !animTimerRes
-        return
-    animTimerRes := false
-    DllCall("winmm\timeEndPeriod", "uint", 1)
+    SetTimer(AnimTick, 32)  ; limit full-window redraws during transitions
 }
 
 AnimStop(cancel) {
     global animOnTimer, animFrames, animMaxMs, animDirty, animSumMs
     SetTimer(AnimTick, 0)
     animOnTimer := false
-    AnimResEnd()
-    if cancel {                                          ; hidden / minimised / running / compact: values jump to their targets
+    if cancel {
         for k, e in animVal
             e.dur := 0
         animDirty := true                                ; UiTick draws the finished state when the window is back
@@ -371,7 +410,7 @@ AnimTick() {
     global animFrame, animFrames, animMaxMs, animSlow, animBusy, animSumMs
     if animBusy                                          ; previous frame still running: skip, no queue (animation is by time)
         return
-    if skin != "full" || running || !DllCall("IsWindowVisible", "ptr", g.Hwnd) || DllCall("IsIconic", "ptr", g.Hwnd) {
+    if running || !DllCall("IsWindowVisible", "ptr", g.Hwnd) || DllCall("IsIconic", "ptr", g.Hwnd) {
         AnimStop(true)
         return
     }
@@ -434,7 +473,7 @@ NavY(page) {
             return 68 + 42 * i
         i++
     }
-    return page = "setup" ? GH - 18 - 40 - 42 : -1
+    return page = "setup" ? GH - 18 - 40 - 84 : -1
 }
 
 Blend(c1, c2, v) {
@@ -448,16 +487,15 @@ Blend(c1, c2, v) {
 
 UiTick() {
     static ticks := 0, lastSig := ""
-    global hbPulse, animDirty, setupRan, setupRes
+    global animDirty, setupRan, setupRes
     if routePlaying                                     ; 18.11: the hotbar waits ~1-2 min while the recorded route plays
         return
     ticks++
-    hbPulse := !hbPulse                                  ; blink of the hotbar dot
     if Mod(ticks, 4) = 0 && MonitorGetCount() != layoutMons    ; a monitor was plugged / unplugged
         Layout()
     if running
         MiniUpdate()
-    if !DllCall("IsWindowVisible", "ptr", g.Hwnd)
+    if !DllCall("IsWindowVisible", "ptr", g.Hwnd) || DllCall("IsIconic", "ptr", g.Hwnd)
         return
     ; 13.12 (player photo: Check was pressed before Roblox opened; the game came up later, half screen, and the card kept
     ; "Roblox is not running" - so the window was never sized): the game appears -> the check runs again by itself
@@ -487,7 +525,6 @@ UiCompute() {
         . "|" sess["raids"] "," sess["infRuns"] "," sess["raidGems"] "," sess["raidTokens"] "," runTokens "," sess["speedRuns"] "," sess["dimRuns"] "," sess["speedGems"] "," sess["dimGems"] "," sess["speedTokens"] "," sess["xdimRuns"] "," sess["xdimCrys"]
         . "|" (curPage = "stats" ? A_Sec // 5 : "") "|" setupDone setupOpen setupRan setupRes.Length StrLen(setupBanner)
         . "|" curTab "|" popOpen "|" busy "|" SessClockTxt()
-        . (skin = "compact" ? "|" CInfLeft() : "")
 }
 
 ; header clock: elapsed time of the running session or the length of the last one, HH:mm (no seconds: the frame is not redrawn every second)
@@ -536,13 +573,8 @@ SetupFails() {
 ; 8.11: the bot hit the same trouble again and again (ProblemWatch): after the player stops it, the Setup page opens by itself,
 ; runs the check, and a yellow plate says what went wrong (HUD 2.0: a page; the overlay card is only for the first run)
 ProblemShow() {
-    global problemNote, setupBanner, setupBackSkin, setupRan, setupRes
+    global problemNote, setupBanner, setupRan, setupRes
     setupBanner := "While running: " problemNote, problemNote := ""
-    if skin != "full" {                                  ; the Setup page exists only in the full skin
-        setupBackSkin := skin
-        SetSkin("full")
-        IniWrite setupBackSkin, INI, "ui", "skin"        ; temporary: closing with X / F3 instead of Back must not keep full as the start skin
-    }
     setupRan := false, setupRes := []
     SetPage("setup")
     UiRender(true)
@@ -550,22 +582,14 @@ ProblemShow() {
 }
 
 SetupClose() {
-    global setupDone, setupOpen, setupBanner, setupBackSkin
+    global setupDone, setupOpen, setupBanner
     setupBanner := ""
-    if setupBackSkin != "" {
-        s := setupBackSkin, setupBackSkin := ""
-        setupOpen := false
-        SetPage("home")                                     ; the Setup page is left, the next full window opens on Home
-        SetSkin(s)
-        return
-    }
     if !setupDone {
         setupDone := true
         IniWrite "1", INI, "setup", "done"
         Log("setup check passed")
         setupOpen := false
-        SetPage("home")                                     ; first run: 14.11 (players) the full window stays, on Home; compact is in Settings
-        IniWrite "full", INI, "ui", "skin"
+        SetPage("home")
         return
     }
     setupOpen := false
@@ -573,7 +597,7 @@ SetupClose() {
 
 ; ------------------------------ clicks ------------------------------
 HitAt(lParam) {
-    k := skin = "compact" ? CK() : UI_K
+    k := UI_K
     x := (lParam & 0xFFFF) / k, y := ((lParam >> 16) & 0xFFFF) / k
     i := hits.Length
     while i >= 1 {
@@ -608,31 +632,25 @@ UiClick(wParam, lParam, msg, hwnd) {
 
 ; sound of a click after its action ran: on / off for switches (t_ old rows, sw_ HUD 2.0 switches, pt_ ...), else click
 ClickSound(id, was := false) {
-    if skin = "full" {                                  ; HUD 2.0 sounds by id (the compact skin keeps click / on / off)
-        pre := SubStr(id, 1, 4), pre3 := SubStr(id, 1, 3)
-        if id = "nav_sound"                              ; the switch already ran: on plays, off is silent (Sfx checks cfg)
-            return cfg["sfx"] = "1" ? "on" : "off"
-        if pre = "nav_" || pre = "tab_"
-            return "page"
-        if pre = "pop_" || pre3 = "pk_" || SubStr(id, 1, 5) = "pick_" || pre = "seg_" || SubStr(id, 1, 6) = "clook_"
-            return "pick"
-        if pre3 = "dn_" || pre3 = "up_" || pre = "stp_"
-            return "step"
-        if SubStr(id, 1, 3) = "th_"
-            return "theme"
-        if SubStr(id, 1, 3) = "lk_"
-            return "err"
-        if id = "run"
-            return running && !was ? "start" : !running && was ? "stop" : "tap"
-        if SubStr(id, 1, 2) != "t_" && SubStr(id, 1, 3) != "sw_" && SubStr(id, 1, 3) != "pt_"
-            return "tap"                                ; tap.wav: the louder tick (tick.wav stays, it can be locked by a running bot)
-    }
+    pre := SubStr(id, 1, 4), pre3 := SubStr(id, 1, 3)
+    if id = "nav_sound"                              ; the switch already ran: on plays, off is silent (Sfx checks cfg)
+        return cfg["sfx"] = "1" ? "on" : "off"
+    if pre = "nav_" || pre = "tab_"
+        return "page"
+    if pre = "pop_" || pre3 = "pk_" || SubStr(id, 1, 5) = "pick_" || pre = "seg_"
+        return "pick"
+    if pre3 = "dn_" || pre3 = "up_" || pre = "stp_"
+        return "step"
+    if SubStr(id, 1, 3) = "th_"
+        return "theme"
+    if SubStr(id, 1, 3) = "lk_"
+        return "err"
+    if id = "run"
+        return running && !was ? "start" : !running && was ? "stop" : "tap"
+    if SubStr(id, 1, 2) != "t_" && SubStr(id, 1, 3) != "sw_" && SubStr(id, 1, 3) != "pt_"
+        return "tap"                                ; tap.wav: the louder tick (tick.wav stays, it can be locked by a running bot)
     p := SubStr(id, 1, 2) = "t_" ? 2 : SubStr(id, 1, 3) = "sw_" || SubStr(id, 1, 3) = "pt_" ? 3 : 0
-    if !p
-        return "click"
     key := SubStr(id, p + 1)
-    if key = "compact"                                  ; skin switch: the window is rebuilt, no on/off
-        return "click"
     if key = "infAuto"
         return Num("infAuto", 15000) > 0 ? "on" : "off"
     if key = "loadouts_speed"                           ; second switch of the same cfg key
@@ -677,12 +695,12 @@ PageNorm(name, &tab) {
 SetPage(name) {
     global curPage, curTab, popOpen
     old := curPage "|" curTab
-    global setupBanner, setupBackSkin
+    global setupBanner
     popOpen := ""
     tab := ""                                           ; SetPage("modes") = Modes, tab General; SetPage("m_dim") = Modes with the Dimension tab
     name := PageNorm(name, &tab)
-    if name != "setup"                                  ; leaving the Setup page: the yellow plate and the way back to compact are done
-        setupBanner := "", setupBackSkin := ""
+    if name != "setup"
+        setupBanner := ""
     curPage := name, curTab := tab
     if curPage != "setup" {                             ; Setup is never saved: the next start opens Home (or the page left before)
         IniWrite curPage, INI, "ui", "page"
@@ -772,7 +790,7 @@ ModeNoteDraw(y, w) {
     Tx(n.text, "ui", 12, 1, "F5B942", CX + 22, y, w - 22, 24)
 }
 
-; short raid name for chips and the compact picker
+; Short raid name for chips
 RaidShort(k) => k = "xmas26" ? "Xmas 26" : k = "xmas21" ? "Xmas 21" : k = "saiya" ? "Saiya UI" : k = "shiro" ? "Infinity Shiro" : k = "divine" ? "Divine" : StrReplace(RAIDS[k][3], " Raid")
 
 PickRaid(key) {
@@ -1070,7 +1088,7 @@ EditWebhook(*) {
     }
 }
 
-; button "Private server" (full mode) = "SERVER LINK" (compact): the same window; Join inside it opens the link
+; Private server link editor
 JoinPrivateServer() => EditServerLink()
 
 ToggleRun() {
@@ -1089,7 +1107,7 @@ GdipInit() {
     DllCall("gdiplus\GdiplusStartup", "ptr*", &token := 0, "ptr", si, "ptr", 0)   ; until the bot exits
 }
 
-Col(hex, a := 255) => (a << 24) | Integer("0x" (tmap ? TCol(hex) : hex))   ; tmap: the compact light theme is being drawn
+Col(hex, a := 255) => (a << 24) | Integer("0x" hex)
 
 Canvas(w, h, fill) {
     DllCall("gdiplus\GdipCreateBitmapFromScan0", "int", w, "int", h, "int", 0, "int", 0x26200A, "ptr", 0, "ptr*", &bmp := 0)
@@ -1171,12 +1189,8 @@ Glass(x, y, w, h, r := 18, hot := false) {
 }
 
 FontFam(role) {
-    global skin
     static fams := Map(), coll := 0, inited := false
-    static cNames := Map("title", ["Sora", "Segoe UI Semibold", "Segoe UI"], "head", ["Segoe UI Semibold", "Segoe UI"], "ui", ["Inter", "Segoe UI"],
-        "mono", ["Consolas", "JetBrains Mono"], "icon", ["Segoe MDL2 Assets"])        ; compact: system fonts only, as before fonts\ existed
-    isC := IsSet(skin) && skin = "compact"
-    fk := role "|" (isC ? "c" : "f")
+    fk := role
     static names := Map("title", ["Sora", "Segoe UI Semibold", "Segoe UI"], "head", ["Space Grotesk", "Segoe UI Semibold", "Segoe UI"], "ui", ["Inter", "Segoe UI"],
         "mono", ["JetBrains Mono", "Consolas"], "icon", ["Segoe MDL2 Assets"])
     if fams.Has(fk)
@@ -1189,9 +1203,9 @@ FontFam(role) {
                 DllCall("gdiplus\GdipPrivateAddFontFile", "ptr", coll, "wstr", A_LoopFileFullPath)
         }
     }
-    for nm in (isC ? cNames[role] : names[role]) {
+    for nm in names[role] {
         fam := 0
-        if !isC && coll && !DllCall("gdiplus\GdipCreateFontFamilyFromName", "wstr", nm, "ptr", coll, "ptr*", &fam) && fam {
+        if coll && !DllCall("gdiplus\GdipCreateFontFamilyFromName", "wstr", nm, "ptr", coll, "ptr*", &fam) && fam {
             fams[fk] := fam
             return fam
         }
@@ -1206,8 +1220,7 @@ FontFam(role) {
 
 FontOf(role, px, bold) {
     static cache := Map()
-    global skin
-    key := (IsSet(skin) && skin = "compact" ? "c" : "f") "|" role "|" px "|" bold
+    key := role "|" px "|" bold
     if cache.Has(key)
         return cache[key]
     fam := FontFam(role)
@@ -1234,7 +1247,7 @@ StrFmt(align) {
     return f[align]
 }
 
-; text in the box (x, y, w, h); role: title (compact) / head (full headings) / ui / mono / icon
+; Text in the box (x, y, w, h)
 Tx(text, role, px, bold, hex, x, y, w, h, align := 0, a := 255) {
     DllCall("gdiplus\GdipCreateSolidFill", "uint", Col(hex, a), "ptr*", &br := 0)
     rc := Buffer(16)
@@ -1358,7 +1371,7 @@ KeyCap(x, y, text) {
 ; ------------------------------ frame ------------------------------
 UiRender(force := false) {
     global gr, hits, uiBmp, popDraw, CX, animNow, animFrameNo, pgLast
-    if !force && !DllCall("IsWindowVisible", "ptr", g.Hwnd)
+    if !force && (!DllCall("IsWindowVisible", "ptr", g.Hwnd) || DllCall("IsIconic", "ptr", g.Hwnd))
         return
     static lastFrameLog := 0, lastSlowLog := -1000
     t0 := A_TickCount
@@ -1370,12 +1383,6 @@ UiRender(force := false) {
     }
     if !animFrame                        ; an animation frame does not recompute the tile texts (they read the ini): the last ones stay
         UiCompute()
-    if skin = "compact" {
-        pgLast := ""
-        CompactRender()
-        Critical "Off"
-        return
-    }
     animNow := animFake >= 0 ? animFake : A_TickCount
     animFrameNo++
     PgWatch()
@@ -1385,8 +1392,6 @@ UiRender(force := false) {
     hits := []
     popDraw := ""
     DrawBackdrop2()
-    if C.stars
-        DrawStars()
     DrawSidebar2()
     DrawHeader2()
     CX := CX0 + (pgKind = "nav" ? PgDx() : 0)           ; page slide: the content (and its hits) is drawn shifted
@@ -1419,7 +1424,7 @@ UiRender(force := false) {
         DllCall("DeleteObject", "ptr", uiBmp)
     uiBmp := hbm
     UiBlit()
-    VideoSync()                                          ; 07.12: the Home video follows the page / skin / run state
+    VideoSync()
     Critical "Off"
     if UI_SHOTS || animFrame                             ; no frame-time Log() in the snapshot test; AnimTick logs its own summary
         return
@@ -1453,10 +1458,10 @@ UiShotLog(text) {
 
 ; draws the hotbar bitmap (HotbarDraw) with demo values into a PNG; the strip window is created but never shown
 UiShotHotbar() {
-    global skin, running, hb, hbW, hbKey, hbBmp, uiShotFile, runGoal, lastStatus
+    global running, hb, hbW, hbKey, hbBmp, uiShotFile, runGoal, lastStatus
     dir := A_ScriptDir "\shots\ui\"
     DirCreate dir
-    skin := "full", running := true, runGoal := "raid", hbW := HB_W, hbKey := ""
+    running := true, runGoal := "raid", hbW := HB_W, hbKey := ""
     hb := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 -DPIScale")
     hb.BackColor := "000000"
     UiShotLog("ui: hotbar shot start (skin full, window not shown)")
@@ -1484,10 +1489,10 @@ UiShotHotbar() {
 
 ; draws every full-skin page (and the Setup card over home) to shots\ui\<name>.png; nothing is shown, clicked or saved in the ini
 UiShots() {
-    global curPage, curTab, skin, setupOpen, setupDone, uiShotFile, setupRes, setupRan, uiStatus, sessMs, C, subDone, subOpenedAt, subShownAt
+    global curPage, curTab, setupOpen, setupDone, uiShotFile, setupRes, setupRan, uiStatus, sessMs, C, subDone, subOpenedAt, subShownAt
     dir := A_ScriptDir "\shots\ui\"
     DirCreate dir
-    skin := "full", setupDone := true, setupOpen := false, subDone := true
+    setupDone := true, setupOpen := false, subDone := true
     uiStatus := "Waiting for the hourly raid at 12:40, then Speed Raid"
     sessMs := 102 * 60000
     UiShotLog("ui: shots start, " UI_K " scale, " PW "x" PH " -> " dir)
@@ -1533,7 +1538,7 @@ UiShots() {
         wnShow := true
     }
     shotExtra := "", wnShow := false
-    global setupBanner, setupBackSkin
+    global setupBanner
     curPage := "home", curTab := "", setupDone := false, uiShotFile := dir "setup_overlay.png"      ; first-run card
     UiRender(true)
     setupDone := true, subDone := false, subOpenedAt := 0, subShownAt := A_TickCount, uiShotFile := dir "sub_overlay.png"   ; Subscribe card: fresh, then after Open and the wait
@@ -1551,10 +1556,10 @@ UiShots() {
                  {state: "ok", name: "Keyboard layout in Roblox is English", fix: "", link: ""},
                  {state: "fail", name: "The bot cannot see the game screen", fix: "Stand in the lobby, close game windows (Esc), Check again. Still failing: Scale 100%, hide the taskbar, lowest graphics, Help > Send a report.", link: ""}]
     UiRender(true)
-    setupBanner := "While running: the bot could not find the PLAY button 3 times in a row", setupBackSkin := "compact"   ; plate + Back
+    setupBanner := "While running: the bot could not find the PLAY button 3 times in a row"
     uiShotFile := dir "setup_banner.png"
     UiRender(true)
-    setupBanner := "", setupBackSkin := ""
+    setupBanner := ""
     curPage := "home", setupOpen := false, setupRan := true, setupRes := [{state: "fail", name: "Roblox window found", fix: ""}, {state: "ok", name: "Screen", fix: ""}, {state: "fail", name: "Taskbar", fix: ""}]
     uiShotFile := dir "badge.png"                        ; Setup badge (2 problems)
     UiRender(true)
@@ -1576,23 +1581,16 @@ UiShots() {
         uiShotFile := dir "update_" st[1] ".png"
         UiRender(true)
     }
-    sw := PW, sh := PH, skin := "compact"                ; the compact window: tall (groups open) and short (all folded)
-    for hh in [600, 240] {
-        PW := Round(CMP_W * CK()), PH := Round(hh * CK())
-        updView.stage := "download", updView.fake := 1002000
-        uiShotFile := dir "update_compact_" hh ".png"
-        UiRender(true)
-    }
-    PW := sw, PH := sh, skin := "full", updBusy := false, updView.stage := ""
+    updBusy := false, updView.stage := ""
     UiShotLog("ui: shots done")
 }
 
 ; "RaidBot.ahk shots anim": animation frames at fixed times (fake clock) -> shots\ui\anim_*.png. Nothing is shown, clicked or saved in the ini
 UiShotsAnim() {
-    global curPage, curTab, skin, setupDone, setupOpen, uiShotFile, uiStatus, sessMs, animTest, animFake, popOpen, subDone
+    global curPage, curTab, setupDone, setupOpen, uiShotFile, uiStatus, sessMs, animTest, animFake, popOpen, subDone
     dir := A_ScriptDir "\shots\ui\"
     DirCreate dir
-    skin := "full", setupDone := true, setupOpen := false, subDone := true
+    setupDone := true, setupOpen := false, subDone := true
     uiStatus := "Waiting for the hourly raid at 12:40, then Speed Raid"
     sessMs := 102 * 60000
     animTest := true
@@ -1650,7 +1648,7 @@ UiPaint(wParam, lParam, msg, hwnd) {
         DllCall("EndPaint", "ptr", hwnd, "ptr", ps)
         return 0
     }
-    if hb && H32(hwnd) = hb.Hwnd {                            ; compact hotbar: repaint from its cached bitmap
+    if hb && H32(hwnd) = hb.Hwnd {
         ps := Buffer(72, 0)
         hdc := DllCall("BeginPaint", "ptr", hwnd, "ptr", ps, "ptr")
         HotbarBlit(hdc)
@@ -1667,19 +1665,15 @@ UiPaint(wParam, lParam, msg, hwnd) {
     return 0
 }
 
-; faint blue stars: each one fades in and out over 4-9 s and shows up in a new place every cycle
-; (position = hash of star number and cycle number, so nothing is stored)
+; Draw once per theme into the cached backdrop.
 DrawStars() {
-    t := A_TickCount / 1000
     Loop 90 {
         i := A_Index
-        ph := t / (4 + Mod(i * 7, 6)) + Mod(i * 0.37, 1)
-        cyc := Floor(ph)
-        a := Sin((ph - cyc) * 3.14159) ** 2
+        a := Sin(Mod(i * 0.37, 1) * 3.14159) ** 2
         if a < 0.06
             continue
-        x := Mod(i * 73856093 + cyc * 19349663, 1000003) / 1000003 * GW
-        y := Mod(i * 83492791 + cyc * 49979687, 999983) / 999983 * GH
+        x := Mod(i * 73856093, 1000003) / 1000003 * GW
+        y := Mod(i * 83492791, 999983) / 999983 * GH
         Dot(x, y, Mod(i, 4) = 0 ? 3 : 2, "8AB4FF", Round(a * 190))
     }
 }
@@ -2119,16 +2113,13 @@ SubClose(*) {
     SubAfter()
 }
 
-SubAfter() {                                              ; back to the skin the player chose (the card is drawn only in the full skin)
+SubAfter() {
     SetTimer(SubTick, 0)
-    if IniRead(INI, "ui", "skin", "full") = "compact" && setupDone
-        SetSkin("compact")
-    else
-        UiRender(true)
+    UiRender(true)
 }
 
 ; Setup page (HUD 2.0): Check now + the result rows on the left, the in-game advice on the right.
-; A yellow plate on top says what went wrong while the bot ran (ProblemShow); Back returns to the compact window.
+; Show the last run problem above the checks.
 PageSetup() {
     oy := 0
     if setupBanner != "" {
@@ -2141,9 +2132,7 @@ PageSetup() {
     Btn(CX, y0, 190, 36, setupRan ? "Check again" : "Check now", "setup_check", SetupRun, !setupRan, Chr(0xE9D9))
     nFail := SetupFails()
     msg := !setupRan ? "Press Check now: the bot tests this PC and tells you how to fix the rest." : nFail ? nFail " problem" (nFail > 1 ? "s" : "") " - the bot will not work until they are fixed. Then Check again." : "All good."
-    TxP(msg, "ui", 12, setupRan && !nFail ? "3DD68C" : C.dim, CX + 206, y0 + 2, setupBackSkin != "" ? CWD - 206 - 166 : CWD - 206, 34)
-    if setupBackSkin != ""
-        Btn(CX + CWD - 150, y0, 150, 36, "Back", "setup_back", SetupClose)
+    TxP(msg, "ui", 12, setupRan && !nFail ? "3DD68C" : C.dim, CX + 206, y0 + 2, CWD - 206, 34)
     y1 := y0 + 46, ph := CY + CHT - y1, lw := 470
     ; --- checks ---
     Glass(CX, y1, lw, ph)
@@ -2697,7 +2686,7 @@ StatsDisarm() {
     UiInvalidate()
 }
 
-; Settings page (HUD 2.0): theme tiles, then two columns of rows (sound/music/files | compact window)
+; Settings: theme, sound and files
 PageSettings() {
     Tx("THEME", "ui", 11, 1, C.dim, CX, CY, 200, 18)
     n := THEME_ORDER.Length, gap := 8, sw := Min(78, (CWD - gap * (n - 1)) // n)
@@ -2724,23 +2713,14 @@ PageSettings() {
     Sw2(lx, y0, cw, cfg["sfx"] = "1", "sw_sfx", FlipKey.Bind("sfx"))
     SRow(lx, y0 + RH2, cw, "Music", "Quiet loop while the window is open", 60)
     Sw2(lx, y0 + RH2, cw, cfg["music"] = "1", "sw_music", FlipKey.Bind("music"))
-    fy := y0 + 2 * RH2 + 28
-    Tx("FILES", "ui", 11, 1, C.dim, lx, fy - 22, cw, 18)
-    SRow(lx, fy, cw, "Open files", "Log, ini, screenshots", 232)
+    fy := y0
+    Tx("FILES", "ui", 11, 1, C.dim, rx, fy - 22, cw, 18)
+    SRow(rx, fy, cw, "Open files", "Log, ini, screenshots", 232)
     by := fy + (RH2 - 34) // 2
-    Btn(lx + cw - 232, by, 68, 34, "Log", "f_log", OpenPath.Bind(LOGFILE))
-    Btn(lx + cw - 232 + 76, by, 80, 34, "raid.ini", "f_ini", OpenPath.Bind(INI))
-    Btn(lx + cw - 232 + 164, by, 68, 34, "Shots", "f_shots", OpenPath.Bind(SHOTDIR))
-    Tx("COMPACT WINDOW", "ui", 11, 1, C.dim, rx, y0 - 22, cw, 18)
-    SRow(rx, y0, cw, "Compact mode", "Narrow window beside the game", 60)
-    Sw2(rx, y0, cw, skin = "compact", "sw_compact", SetSkin.Bind(skin = "compact" ? "full" : "compact"))
-    SRow(rx, y0 + RH2, cw, "Size", "", 150)
-    Stp2(rx, y0 + RH2, cw, StpFmt(Round(cScale * 100), "%"), StepCScale.Bind(-0.1), StepCScale.Bind(0.1), "cScale")
-    SRow(rx, y0 + 2 * RH2, cw, "Opacity", "", 150)
-    Stp2(rx, y0 + 2 * RH2, cw, StpFmt(Round(cAlpha * 100 / 255), "%"), StepCAlpha.Bind(-25), StepCAlpha.Bind(25), "cAlpha")
-    SRow(rx, y0 + 3 * RH2, cw, "Compact look", "", 160)
-    Seg(rx, y0 + 3 * RH2, cw, ["Dark", "Light"], cTheme = "light" ? 2 : 1, "clook", SetCLook)
-    TxP("Custom colours: add  bg= card= acc= acc2= hi=  (6-digit hex) under [theme] in raid.ini. Clicking a preset clears them.", "ui", 11, C.dim, CX, CY + 394, CWD, 28)
+    Btn(rx + cw - 232, by, 68, 34, "Log", "f_log", OpenPath.Bind(LOGFILE))
+    Btn(rx + cw - 232 + 76, by, 80, 34, "raid.ini", "f_ini", OpenPath.Bind(INI))
+    Btn(rx + cw - 232 + 164, by, 68, 34, "Shots", "f_shots", OpenPath.Bind(SHOTDIR))
+    TxP("Custom colours: add  bg= card= acc= acc2= hi=  (6-digit hex) under [theme] in raid.ini. Clicking a preset clears them.", "ui", 11, C.dim, CX, CY + 280, CWD, 28)
 }
 
 ; 15.11 Helper: tools for playing by hand (the bot is not farming)
@@ -2757,19 +2737,11 @@ PageHelper() {
         Chip(CX + (i - 1) * (cwc + 8), y0 + RH2 + 66, cwc, 32, StrUpper(k), InStr(" " cfg["skillBufKeys"] " ", " " k " "), "sb_" k, ToggleList.Bind("skillBufKeys", k), cfg["skillBuf"] != "1")
 }
 
-; Compact look segment: switch only when the other one is clicked
-SetCLook(i, *) {
-    if (i = 2) != (cTheme = "light")
-        ThemeToggle()
-}
-
-; Music in the full skin: same idea as MusicTick in ui_compact.ahk (WMPlayer, 1% volume), but for skin = full.
-; Plays only while the window is visible; stops for the compact skin (MusicTick plays there) and when music = 0.
 MusicTickFull() {
     static wmpF := 0, lastF := ""
     wantF := false
-    try wantF := skin = "full" && cfg["music"] = "1" && !running && DllCall("IsWindowVisible", "ptr", g.Hwnd) && !DllCall("IsIconic", "ptr", g.Hwnd)
-    if !wantF {                                          ; skin != full, minimised, hidden, running or music off: stop at once (compact MusicTick plays alone)
+    try wantF := cfg["music"] = "1" && !running && DllCall("IsWindowVisible", "ptr", g.Hwnd) && !DllCall("IsIconic", "ptr", g.Hwnd)
+    if !wantF {
         if wmpF
             try wmpF.controls.stop()
         wmpF := 0
@@ -2812,7 +2784,7 @@ FillBox(x, y, w, h, hex, a := 255) {
 ; one soft glow of C.g1 at the top left of the content (stacked translucent ellipses, no blur), drawn once and cached
 DrawBackdrop2() {
     global uiBack2, uiBack2Key, gr
-    key := C.bg C.g1 C.lite UI_K
+    key := C.bg C.g1 C.lite C.stars UI_K
     if !uiBack2 || uiBack2Key != key {
         if uiBack2
             DllCall("gdiplus\GdipDisposeImage", "ptr", uiBack2)
@@ -2821,6 +2793,8 @@ DrawBackdrop2() {
         gr := cv[2]
         DllCall("gdiplus\GdipScaleWorldTransform", "ptr", gr, "float", UI_K, "float", UI_K, "int", 0)
         Glow(330, 0, 600, 330, C.g1, 255)
+        if C.stars
+            DrawStars()
         DllCall("gdiplus\GdipDeleteGraphics", "ptr", gr)
         gr := real
         uiBack2 := cv[1]

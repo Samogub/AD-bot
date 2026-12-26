@@ -39,7 +39,7 @@ Record camera turns, sync your route with what’s on screen, and let Arifureta 
 
 ## AFK Zone
 
-Turn on **Modes → General → AFK Zone** or **Compact → Modes → AFK Zone**. Off by default. As soon as there is no run ready in the lobby, AD Bot opens PLAY and selects **AFK for Gems/Raid Token**. It keeps your currency choice and presses **CLAIM** 75 seconds before the next scheduled activity to return to the lobby. It stays in the lobby during that 75-second return window. Active farming modes take priority. Turn the option off while the bot is running to collect and leave.
+Turn on **Modes → General → AFK Zone**. Off by default. As soon as there is no run ready in the lobby, AD Bot opens PLAY and selects **AFK for Gems/Raid Token**. It keeps your currency choice and presses **CLAIM** 75 seconds before the next scheduled activity to return to the lobby. It stays in the lobby during that 75-second return window. Active farming modes take priority. Turn the option off while the bot is running to collect and leave.
 
 ## 🆕 New in 0.4.6
 
@@ -109,7 +109,7 @@ Turn on **Modes → General → AFK Zone** or **Compact → Modes → AFK Zone**
 
 | | |
 |---|---|
-| 🎨 **HUD 2.0** | A new full window: Home, Modes, Connect, Stats, Settings and Setup pages, a plan of what the bot does next, animations, click sounds and 9 themes. The compact window is still there. |
+| 🎨 **HUD 2.0** | A new full window: Home, Modes, Connect, Stats, Settings and Setup pages, a plan of what the bot does next, animations, click sounds and 9 themes. |
 | 🛡️ **Safe mode** | When the same mode keeps failing, the bot restarts the game, and after the 3rd problem in 2 hours it pauses that mode for a while and farms something else. |
 | 🔁 **Auto rejoin** | A frozen game (Not Responding, or the same picture for 3 minutes) is restarted, and a watchdog starts the bot again if it hangs. Your private server link is used after every restart. |
 | 🎛️ **Recorder 2.0** | A new, simpler recorder that records every move and plays it back. |
@@ -309,7 +309,7 @@ Turn on **Modes → General → AFK Zone** or **Compact → Modes → AFK Zone**
 
 1. **[Download AD Bot 0.4.6o](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.6o.zip)** and unpack it (folder `AD-bot-0.4.6o`). Later versions come with the **UPDATE** button.
 2. Open Roblox, join the game and wait in the lobby.
-3. Run `RaidBot.ahk`. Press **Check now**, fix what it shows, then **Continue** - the main window opens (the small compact window is in **Settings**).
+3. Run `RaidBot.ahk`. Press **Check now**, fix what it shows, then **Continue** - the main window opens.
 4. Pick the raid and modes.
 5. **F1** start · **F2** stop · **F3** reload.
 

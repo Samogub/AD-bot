@@ -4,7 +4,7 @@
 ; - Edge WebView2 (built into Windows 10/11) shows the YouTube player as a child window over the Home panel;
 ;   lib\WebView2 = thqby/ahk2_lib (MIT) + Microsoft's WebView2Loader.dll (signed, from the Microsoft.Web.WebView2 package);
 ; - its own data folder (%LocalAppData%\ADBot\WebView2), never the player's Edge profile;
-; - shown only on Home in the full skin while the bot is STOPPED and no card / pop-up is open; otherwise hidden and paused,
+; - shown only on Home while the bot is STOPPED and no card / pop-up is open; otherwise hidden and paused,
 ;   so it never takes the GPU from Roblox while the bot farms.
 ; If WebView2 or the feed is missing, Home just shows the panel with "Open the channel" - nothing else changes.
 #Include lib\WebView2\WebView2.ahk
@@ -114,7 +114,7 @@ VideoSync() {
     global vidShown, vidRect
     if !IsObject(vidCtl)
         return
-    show := skin = "full" && curPage = "home" && !running && setupDone && (subDone || subClosed) && !wnShow && popOpen = ""
+    show := curPage = "home" && !running && setupDone && (subDone || subClosed) && !wnShow && popOpen = ""
     if show {
         b := VidBox(), pad := 10
         r := WebView2.RECT()

@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
-; Signal 0 opens from the sidebar or Compact > System. The server checks access.
+; Signal 0 opens from the sidebar. The server checks access.
 ; it opens this window: the player types the code from story video 3, the license Worker gives an Arifureta trial key and a
 ; 3-minute download link, the terminal downloads + installs Arifureta, shows the key to copy, then offers to start Arifureta
 ; (its intro) and closes the AD Bot.  Args: <bot pid> <botId>.

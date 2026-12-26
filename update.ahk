@@ -189,12 +189,11 @@ UpdTarget() {
     }
 }
 
-; the loading screen, drawn instead of the page in both skins (UiRender calls it while updBusy)
+; Update progress screen
 UpdRender() {
-    global gr, uiBmp, hits, tmap, uiShotFile, updView
-    k := skin = "compact" ? CK() : UI_K
+    global gr, uiBmp, hits, uiShotFile, updView
+    k := UI_K
     W := PW / k, H := PH / k
-    tm := tmap, tmap := false                             ; the compact light theme must not remap these colours
     cv := Canvas(PW, PH, "06050B")
     gr := cv[2]
     hbm := 0
@@ -209,7 +208,6 @@ UpdRender() {
     } finally {
         hbm := ToHbm(cv)                                  ; frees the canvas
         gr := 0
-        tmap := tm
     }
     if uiBmp
         DllCall("DeleteObject", "ptr", uiBmp)
@@ -221,8 +219,7 @@ UpdScene(W, H) {
     v := updView
     t := (v.fake ? v.fake : A_TickCount) / 1000
     pi := 3.14159265
-    small := H < 330                                      ; the compact window with every group folded
-    top := small ? 54 : 92, bot := small ? 34 : 96
+    top := 92, bot := 96
     cx := W / 2, cy := top + (H - top - bot) / 2
     R := Max(26, Min(W * 0.2, (H - top - bot) * 0.3))
     hi := C.hi, a1 := C.acc, a2 := C.acc2
@@ -260,14 +257,11 @@ UpdScene(W, H) {
         Tx(Format("{:.1f}", v.mb) " MB", "mono", Max(9, Round(R * 0.1)), 0, "C9C3E0", cx - R * 0.8, cy + R * 0.2, 1.6 * R, 18, 1)
     lab := v.stage = "download" ? "Downloading" : v.stage = "unpack" ? "Unpacking" : v.stage = "install" ? "Installing"
         : v.stage = "done" || v.stage = "restart" ? "Done · restarting" : "Connecting to GitHub"
-    Tx(StrUpper(lab), "ui", small ? 9 : 11, 1, "C9C3E0", 0, cy + R * 1.42, W, 18, 1)
+    Tx(StrUpper(lab), "ui", 11, 1, "C9C3E0", 0, cy + R * 1.42, W, 18, 1)
     ; title
-    Tx("AD BOT", "head", small ? 10 : 12, 1, hi, 0, small ? 8 : 22, W, 18, 1)
-    Tx("UPDATING", "head", small ? 16 : 24, 1, "FFFFFF", 0, small ? 22 : 40, W, small ? 22 : 34, 1)
-    if !small
-        Tx("build " v.from "  ›  " v.to, "mono", 10, 0, "8C86A8", 0, 74, W, 16, 1)
-    if small
-        return
+    Tx("AD BOT", "head", 12, 1, hi, 0, 22, W, 18, 1)
+    Tx("UPDATING", "head", 24, 1, "FFFFFF", 0, 40, W, 34, 1)
+    Tx("build " v.from "  ›  " v.to, "mono", 10, 0, "8C86A8", 0, 74, W, 16, 1)
     ; stages: done ones ticked, the current one breathes, the next ones are dim
     names := [["Download", "download"], ["Unpack", "unpack"], ["Install", "install"], ["Restart", "restart"]]
     cur := v.stage = "unpack" ? 2 : v.stage = "install" ? 3 : v.stage = "done" || v.stage = "restart" ? 4 : 1

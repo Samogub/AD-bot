@@ -42,7 +42,7 @@ SummaryHide() {
 SummaryDraw(hint := true, k := 0) {                     ; k: fixed scale (the webhook picture), 0 = the HUD size
     global sumBmp, sumPW, sumPH, gr
     W := 360, H := 358
-    SK := k ? k : CK() * 1.2 * 0.85                      ; follows the HUD SIZE setting; 1.2 (text was small), then -15%
+    SK := k ? k : UI_K * 1.326  ; keep the previous default summary size
     sumPW := Round(W * SK), sumPH := Round(H * SK)
     real := gr
     cv := Canvas(sumPW, sumPH, C.bg)

@@ -31,6 +31,7 @@ SKILL_POS := Map(
     "x", [1512, 1025])
 SKILL_KEYS := ["1", "2", "3", "4", "5", "e", "r", "z", "x"]
 SKILL_BAR := [730, 900, 800, 135]        ; ділянка панелі скілів (x, y, w, h) - усі точки SKILL_POS всередині (див. SkillColor)
+searchImages := Map()
 IMGDIR    := A_ScriptDir "\img\"
 TOLERANCE := 40
 ; Roblox scales its interface with the window, and the images only match at the size they were captured at
@@ -421,7 +422,7 @@ cfg := Map(
     "raidEvery",  IniRead(INI, "raid", "raidEvery", "1"),         ; raid only in hours divisible by N (1 = every hour, as before; 3 = 0, 3, 6 ...)
     "infinity",   IniRead(INI, "raid", "infinity", "1"),
     "sfx",        IniRead(INI, "raid", "sfx", "1"),                 ; короткі звуки кнопок
-    "music",      IniRead(INI, "raid", "music", "1"),               ; v0.3: music\*.m4a in the compact skin, 1% volume; on/off kept in the ini
+    "music",      IniRead(INI, "raid", "music", "1"),
     "infStop",    IniRead(INI, "raid", "infStop", "57:30"),      ; о котрій (хв:с) виходити з Infinity
     "infRunMin",  IniRead(INI, "raid", "infRunMin", "0"),        ; Infinity: вийти через стільки хвилин після початку забігу й зайти знову (0 = ні; для швидшого фарму хвиль)
     "createFrom", IniRead(INI, "raid", "createFrom", "59:30"),    ; з котрої (хв:с) тиснути Create у рейді
@@ -1313,6 +1314,9 @@ BeforeExit(*) {
     ReleaseKeys()
     RouteCleanup()                                        ; closed in the middle of a recorded run: mouse buttons, pointer settings
     OcrServerKill()
+    for path, bmp in searchImages
+        DllCall("DeleteObject", "ptr", bmp)
+    searchImages.Clear()
     DllCall("SetThreadExecutionState", "uint", 0x80000000)
     return 0                                 ; 0 = дозволити вихід (ненульове значення скасувало б вихід)
 }
@@ -1338,7 +1342,7 @@ SetStatus(text, kind := "") {
 MiniUpdate() {
     left := RaidLeft()
     sLeft := speedDue ? DateDiff(speedDue, A_Now, "Seconds") : 0
-    HotbarDraw(cfg["raid"] = "1" ? ClockTxt(left) : ""      ; Monoline hotbar, both skins
+    HotbarDraw(cfg["raid"] = "1" ? ClockTxt(left) : ""
         , cfg["speed"] = "1" ? (sLeft <= 0 ? "ready" : Format("{:02}:{:02}", Min(sLeft, 5999) // 60, Mod(sLeft, 60))) : "", lastStatus)
 }
 
@@ -1520,7 +1524,7 @@ Target() {
     t := PickTarget(&why)
     SafeAuto(t)
     if running
-        runGoal := t                                      ; shown by the compact skin
+        runGoal := t
     note := t != "raid" ? RaidSkipNote() : ""             ; raidEvery: this hour has no raid - said once per hour
     hk := RaidKey()
     if note != "" && skipKey != hk {
@@ -2746,16 +2750,42 @@ FindImg(name, &x, &y, x1 := 0, y1 := 0, x2 := 1920, y2 := 1080, opts := "") {   
     PerfAdd(name, NowMs() - t)
     return r
 }
+; Templates ship with the bot and updates restart it. Reuse decoded PNGs for
+; the lifetime of this process. HBITMAP:* keeps ownership with the caller.
+SearchTemplate(path) {
+    if !searchImages.Has(path) {
+        try bmp := LoadPicture(path)
+        catch
+            return path
+        if !bmp
+            return path
+        if searchImages.Has(path)
+            DllCall("DeleteObject", "ptr", bmp)
+        else
+            searchImages[path] := bmp
+    }
+    return "HBITMAP:*" searchImages[path]
+}
+
+SearchRegion(path, &x, &y, x1, y1, x2, y2, opts) {
+    template := SearchTemplate(path)
+    if template != path {
+        try return ImageSearch(&x, &y, x1, y1, x2, y2, opts " " template)
+        ; A failed bitmap operation can still use the original file.
+    }
+    return ImageSearch(&x, &y, x1, y1, x2, y2, opts " " path)
+}
+
 FindImg0(name, &x, &y, x1, y1, x2, y2, opts) {
     x := 0
     y := 0
     file := IMGDIR name
-    if !FileExist(file)
+    if !searchImages.Has(file) && !FileExist(file)
         return false
     if opts = ""
         opts := "*" TOLERANCE " *TransFF00FF"          ; FF00FF у еталоні = прозорий фон (play.png, enemies_left.png)
     try
-        found := ImageSearch(&x, &y, x1, y1, x2, y2, opts " " file)
+        found := SearchRegion(file, &x, &y, x1, y1, x2, y2, opts)
     catch
         return false
     ; запасний еталон "назва_2.png" - той самий напис у дещо іншому масштабі (наприклад, гра в RDP-сесії)
@@ -2764,8 +2794,8 @@ FindImg0(name, &x, &y, x1, y1, x2, y2, opts) {
     ; more than *40, the Join / Create window stayed "not recognised" and Infinity / raids never started
     ; enemies_left_2.png: the same letters on a bright map (Giant Dimension sand, 4.11) - lighter red, 31 of 350 px were off at *80
     alt := IMGDIR StrReplace(name, ".png", "_2.png")
-    if !found && FileExist(alt)
-        try found := ImageSearch(&x, &y, x1, y1, x2, y2, opts " " alt)
+    if !found && (searchImages.Has(alt) || FileExist(alt))
+        try found := SearchRegion(alt, &x, &y, x1, y1, x2, y2, opts)
     if found && BORDER.Has(name) && !BorderOk(name, x, y) {
         Log("  " name ": matched a blob of letter colour, ignoring")
         return false
