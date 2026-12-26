@@ -410,7 +410,7 @@ CompactRows(name) {
             rows.Push({k: "step", label: "OPACITY", val: Round(cAlpha / 255 * 100) "%", id: "calpha", off: false
                 , dn: StepCAlpha.Bind(-5), up: StepCAlpha.Bind(5)})
             rows.Push({k: "btns", items: [["LOG", OpenPath.Bind(LOGFILE)], ["INI", OpenPath.Bind(INI)], ["SHOTS", OpenPath.Bind(SHOTDIR)]]})
-            rows.Push({k: "btns", items: [["SERVER LINK", EditServerLink], ["DISCORD", EditWebhook]]})
+            rows.Push({k: "btns", items: [["SERVER LINK", EditServerLink], ["WEBHOOK", EditWebhook]]})
             rows.Push({k: "act", label: GateInstalled() ? "ARIFURETA" : "SIGNAL 0", fn: GateOpen})
             rows.Push({k: "act", label: "FULL UI", fn: SetSkin.Bind("full")})
     }
@@ -575,6 +575,9 @@ CompactPaint() {
         Tx(t[1], "mono", 10, 0, GRY, tcx, 76, 36, 20)
         Tx(t[2], "mono", 10, 1, VAL, tcx + 34, 76, 62, 20)
     }
+    CRect(W - 110, 74, 98, 23, "5865F2", IsHot("join_discord") ? 255 : 220)
+    Tx("Join Discord", "ui", 12, 1, "FFFFFF", W - 110, 74, 98, 23, 1)
+    Hit(W - 110, 74, 98, 23, "join_discord", JoinDiscord)
     CRect(12, 100, W - 24, 1, "FFFFFF", 50)
     ; groups
     y := CMP_TOP

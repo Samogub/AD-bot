@@ -109,6 +109,8 @@ SUB_URL :="https://www.youtube.com/channel/UCVsYkFsYT1mPk0GPUnZfDpA?sub_confirma
 ; (and the player clicked the bot instead). Opening a page: the bot (and the dialog that asked) step behind every window;
 ; they are on top again once the player clicks the bot.
 webAway := false
+JoinDiscord() => OpenWeb("https://discord.gg/ruF2H3f9DT")
+
 OpenWeb(url, dlg := 0) {
     global webAway
     static hooked := false
@@ -2861,6 +2863,7 @@ DrawSidebar2() {
     FillRR(12, gy, 166, 36, 10, "1A0E08", hot ? 255 : 200)
     Tx(GateInstalled() ? "ARIFURETA" : "SIGNAL 0", "mono", 12, 1, hot ? "FFB070" : "E2965C", 12, gy, 166, 36, 1)
     Hit(12, gy, 166, 36, "gate", GateOpen)
+    Btn(12, gy + 42, 166, 32, "Join Discord", "join_discord", JoinDiscord)
     NavItem2("setup", "Setup", SetupFails() ? 0xE7BA : 0xE73E, GH - 18 - 40 - 84, curPage = "setup", SetPage.Bind("setup"), SetupFails())
     NavMusic()                                           ; 08.12 (user): music on / off next to Sound (was only in Settings)
     NavItem2("sound", "Sound", cfg["sfx"] = "1" ? 0xE767 : 0xE74F, GH - 18 - 40, false, FlipKey.Bind("sfx"), 0, "sfx")
