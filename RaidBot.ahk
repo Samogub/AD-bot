@@ -997,9 +997,9 @@ SetupChecks(deep := false) {
         if text != "" && !InStr(text, "ERROR")
             Add("Text recognition (OCR) works", "ok")
         else if text = ""
-            Add("Text recognition (OCR) gave no result", "warn", "Add English (United States) in Language & region, restart. Still failing: PowerShell as administrator: Add-WindowsCapability -Online -Name Language.OCR~~~en-US~0.0.1.0", "regionlanguage")
+            Add("Text recognition (OCR) gave no result", "warn", "Add English (United States) in Language & region, restart. Still failing: PowerShell as administrator: Add-WindowsCapability -Online -Name `"Language.OCR~~~en-US~0.0.1.0`"", "regionlanguage")
         else
-            Add("Text recognition (OCR) failed", "fail", "Add English (United States) in Language & region, restart. Still failing: PowerShell as administrator: Add-WindowsCapability -Online -Name Language.OCR~~~en-US~0.0.1.0", "regionlanguage")
+            Add("Text recognition (OCR) failed", "fail", "Add English (United States) in Language & region, restart. Still failing: PowerShell as administrator: Add-WindowsCapability -Online -Name `"Language.OCR~~~en-US~0.0.1.0`"", "regionlanguage")
     }
     if hwnd := WinExist(GAME) {
         WinGetClientPos &cx, &cy, &cw, &ch, GAME
