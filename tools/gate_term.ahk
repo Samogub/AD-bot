@@ -140,6 +140,7 @@ LineClick(i, *) {
 Boot() {
     Say("FACTORY 7 // MAINTENANCE TERMINAL 0", ORG, 18)
     Say("BOOT ............................ OK")
+    Say("ARIFURETA TRIAL KEYS LAST 1 DAY (24 HOURS) FROM THE TIME OF ISSUE.", ORG, 0)
     Say("LINK TO ARCHIVE ................. ", GREY, 14), Do(() => SetLast(txt[N] (Hours() >= 0 ? "OK" : "NO SIGNAL")))
     Do(() => Hours() >= Need() ? Ready() : Hours() < 0 ? Say("NO LINK TO THE ARCHIVE. CHECK THE INTERNET, THEN OPEN THE TERMINAL AGAIN.", ORG)
         : Say("OPERATOR HOURS: " Round(Hours()) " / " Round(Need()) ". COME BACK LATER.", ORG))

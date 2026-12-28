@@ -1,8 +1,9 @@
-version 0.4.6o
-+ AFK Zone | Modes > General: enter as soon as idle between runs.
-! Battery Saver | Tap the overlay away in Infinity and Raid even when text recognition misses it.
-~ Extreme | Pause for 5 minutes instead of an hour when the map changes.
-! Subscription check | Improved detection in dark mode, Russian and Vietnamese.
-+ Profiles | Keep settings across upgrades and track cumulative play time.
-! Raid and Speed Raid | Fixed waiting for Auto in the lobby after a run ends.
-~ Defaults | Quest Rewards and Loadouts start on for new profiles. Existing choices stay unchanged.
+version 0.4.6p
+~ Signal 0 | Your 1-day Arifureta trial starts when you first receive your key.
++ Join Discord | Open the community server from the sidebar.
+! Infinite Mode | Recognizes more fonts and retries if the Create tab gets stuck.
+! Boss Rush | Finds the card if text recognition fails and shows the retry time.
+! Setup Check | Fixed the command for installing English text recognition.
+! Update check | Accepts build numbers with a trailing line break.
+~ Performance | Fewer idle redraws and less work loading images during runs.
+- Compact mode | All settings are now in the main window.

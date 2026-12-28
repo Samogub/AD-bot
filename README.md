@@ -4,14 +4,14 @@
 
 **Farming bot for Anime Dimensions Simulator (Roblox) that keeps going when Roblox itself fails.**
 
-![version](https://img.shields.io/badge/version-0.4.6o-b0449a?style=for-the-badge)
+![version](https://img.shields.io/badge/version-0.4.6p-b0449a?style=for-the-badge)
 ![windows](https://img.shields.io/badge/Windows-10%20%2F%2011-1f1f2e?style=for-the-badge&logo=windows)
 ![autohotkey](https://img.shields.io/badge/AutoHotkey-v2-1f1f2e?style=for-the-badge&logo=autohotkey)
 ![screen](https://img.shields.io/badge/screen-1920x1080-1f1f2e?style=for-the-badge)
 
-<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.6o.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.6o-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.6o"></a>
+<a href="https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.6p.zip"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-AD%20Bot%200.4.6p-2ea043?style=for-the-badge" height="44" alt="Download AD Bot 0.4.6p"></a>
 
-<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.6o</code>), so you always know which build you have.</sub>
+<sub>Use this button, not the green <b>Code → Download ZIP</b>: here the folder is named after the version (<code>AD-bot-0.4.6p</code>), so you always know which build you have.</sub>
 
 <img src="docs/hero.gif" width="640" alt="AD Bot 0.4.0, HUD 2.0">
 
@@ -37,6 +37,8 @@ Record camera turns, sync your route with what’s on screen, and let Arifureta 
 > [!IMPORTANT]
 > **Game update 08.12 changed dashes** (faster, the same distance for every character). Dimension runs recorded before 08.12 can walk off course. Record the run again, or fix only the bad part with **Fix a spot** in the Recorder. Raids, Infinity and rewards are not affected.
 
+**If Update reports an invalid `build.txt`**, close AD Bot and unpack the new ZIP in a separate folder. Copy your old `raid.ini` and your `dimension` and `runs` folders into it before starting the new version.
+
 ## AFK Zone
 
 Turn on **Modes → General → AFK Zone**. Off by default. As soon as there is no run ready in the lobby, AD Bot opens PLAY and selects **AFK for Gems/Raid Token**. It keeps your currency choice and presses **CLAIM** 75 seconds before the next scheduled activity to return to the lobby. It stays in the lobby during that 75-second return window. Active farming modes take priority. Turn the option off while the bot is running to collect and leave.
@@ -47,7 +49,7 @@ Turn on **Modes → General → AFK Zone**. Off by default. As soon as there is 
 - **Less CPU** - in a fight the bot no longer looks for the lobby again and again (laptops ran hot, mostly in Dimension).
 - **Help page** - write what happened and press **Send a report**: your words, the log and the problem pictures go straight to the AD Help forum on Discord. If it cannot be sent, the bot says why (zip too big, 3 per hour, offline).
 - **Solo raid** - Solo and the party wait are greyed out with Group Finder: they only work with Create room.
-- Farmed a long time? Look at the sidebar.
+- Open **Signal 0** in the sidebar to enter your Arifureta access code. The **1-day trial** starts when you first receive your key and lasts **24 hours**. Requesting the same key again keeps its original expiry time.
 
 ## 🔒 New in 0.4.5b (security)
 
@@ -159,6 +161,7 @@ Turn on **Modes → General → AFK Zone**. Off by default. As soon as there is 
 
 ## 🩹 Recent fixes
 
+- **0.4.6p (28.12)** - Signal 0 shows the 1-day Arifureta trial. Added Join Discord to the sidebar, retired Compact mode and reduced idle redraws. Improved Infinite Mode selection and Boss Rush detection, added a retry timer and corrected the English OCR setup command. Update checks now accept a trailing line break in `build.txt`.
 - **0.4.6o (25.12)** - Fixed Raid and Speed Raid getting stuck in the lobby after results. Optional AFK Zone, Battery Saver detection in Infinity and Raid, profile recovery, cumulative play time, improved subscription checks and a 5-minute Extreme map change pause. Quest Rewards and Loadouts start enabled for new profiles.
 - **0.4.6k (20.12)** - Signal 0 appears at startup in the sidebar and under System in Compact mode. The terminal shows the actual trial end date and time.
 - **0.4.6j (20.12)** - the game's new Battery Saver screen (Auto in raids / Infinity) is tapped away instead of Esc + Roblox restart; Setup check warns when Roblox is not in English; subscription check reads more browser layouts.
@@ -307,7 +310,7 @@ Turn on **Modes → General → AFK Zone**. Off by default. As soon as there is 
 
 ## 🚀 How to start
 
-1. **[Download AD Bot 0.4.6o](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.6o.zip)** and unpack it (folder `AD-bot-0.4.6o`). Later versions come with the **UPDATE** button.
+1. **[Download AD Bot 0.4.6p](https://github.com/Samogub/AD-bot/archive/refs/tags/v0.4.6p.zip)** and unpack it (folder `AD-bot-0.4.6p`). Later versions come with the **UPDATE** button.
 2. Open Roblox, join the game and wait in the lobby.
 3. Run `RaidBot.ahk`. Press **Check now**, fix what it shows, then **Continue** - the main window opens.
 4. Pick the raid and modes.

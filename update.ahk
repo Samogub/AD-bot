@@ -8,7 +8,7 @@ UPD_REPO := "Samogub/AD-bot"
 updRemote := "", updBusy := false
 
 BuildLocal() {
-    try return Trim(FileRead(A_ScriptDir "\build.txt"))
+    try return Trim(FileRead(A_ScriptDir "\build.txt"), " `t`r`n")
     return ""
 }
 
@@ -69,7 +69,7 @@ UpdateCheck(manual := false) {
             return
         SetTimer(Poll, 0)
         was := UpdateAvail(), ok := false
-        try if done && req.Status = 200 && RegExMatch(Trim(req.ResponseText), "^\d{8,14}$", &m)
+        try if done && req.Status = 200 && RegExMatch(Trim(req.ResponseText, " `t`r`n"), "^\d{8,14}$", &m)
             updRemote := m[0], ok := true
         req := 0
         if UpdateAvail() && !was {

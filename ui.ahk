@@ -5,7 +5,7 @@
 ; If a font is not installed, put its .ttf files into the fonts\ folder next to the script, else Segoe UI / Consolas is used.
 
 LOGO_T := 52, LOGO_S := LOGO_T / 100          ; logo tile size in px and its scale
-APP_VERSION := "0.4.6o"                   ; shown under the title
+APP_VERSION := "0.4.6p"                   ; shown under the title
 APP_AUTHOR  := "Samogub"                 ; shown next to the version
 
 ; ------------------------------ themes ------------------------------
@@ -2835,7 +2835,13 @@ DrawSidebar2() {
     Hit(12, y + 10, 166, 36, "update", UpdateManual)
     gy := y + 56, hot := IsHot("gate")
     FillRR(12, gy, 166, 36, 10, "1A0E08", hot ? 255 : 200)
-    Tx(GateInstalled() ? "ARIFURETA" : "SIGNAL 0", "mono", 12, 1, hot ? "FFB070" : "E2965C", 12, gy, 166, 36, 1)
+    gateColor := hot ? "FFB070" : "E2965C"
+    if GateInstalled()
+        Tx("ARIFURETA", "mono", 12, 1, gateColor, 12, gy, 166, 36, 1)
+    else {
+        Tx("SIGNAL 0", "mono", 12, 1, gateColor, 12, gy + 2, 166, 17, 1)
+        Tx("1-DAY TRIAL", "mono", 10, 0, "F6CBA2", 12, gy + 18, 166, 15, 1)
+    }
     Hit(12, gy, 166, 36, "gate", GateOpen)
     Btn(12, gy + 42, 166, 32, "Join Discord", "join_discord", JoinDiscord)
     NavItem2("setup", "Setup", SetupFails() ? 0xE7BA : 0xE73E, GH - 18 - 40 - 84, curPage = "setup", SetPage.Bind("setup"), SetupFails())
