@@ -1,19 +1,18 @@
-﻿; 07.12 (user): the latest video of the Samogub channel plays on Home (muted autoplay), so every player sees new videos.
-; How:
-; - the newest video id comes from the channel's public RSS feed (no API key, no account, nothing is sent about the player);
+﻿; Home plays the featured Samogub video with muted autoplay.
+; Clear VID_PIN to follow the latest upload from the public RSS feed instead.
 ; - Edge WebView2 (built into Windows 10/11) shows the YouTube player as a child window over the Home panel;
 ;   lib\WebView2 = thqby/ahk2_lib (MIT) + Microsoft's WebView2Loader.dll (signed, from the Microsoft.Web.WebView2 package);
 ; - its own data folder (%LocalAppData%\ADBot\WebView2), never the player's Edge profile;
 ; - shown only on Home while the bot is STOPPED and no card / pop-up is open; otherwise hidden and paused,
 ;   so it never takes the GPU from Roblox while the bot farms.
-; If WebView2 or the feed is missing, Home just shows the panel with "Open the channel" - nothing else changes.
+; Without a player, the panel opens the selected video or falls back to the channel.
 #Include lib\WebView2\WebView2.ahk
 
 VID_FEED := "https://www.youtube.com/feeds/videos.xml?channel_id=UCVsYkFsYT1mPk0GPUnZfDpA"
 VID_CHANNEL := "https://www.youtube.com/channel/UCVsYkFsYT1mPk0GPUnZfDpA?sub_confirmation=1"
-vidCtl := 0, vidState := "", vidTitle := "", vidId := "", vidShown := -1, vidRect := ""
-; 08.12 (user): this video plays on Home whatever the feed says (the update video with the raid code); "" = the newest from the feed
-VID_PIN := "", VID_PIN_TITLE := "Christmas Update 2026 - new raids + the code"
+VID_PIN := "Af58IYy_iIA", VID_PIN_TITLE := "Arifureta - Auto Correction"
+vidId := VID_PIN, vidTitle := VID_PIN != "" ? VID_PIN_TITLE : ""
+vidCtl := 0, vidState := "", vidShown := -1, vidRect := ""
 
 ; Home panel rectangle in logical units (the same numbers PageHome uses)
 VidBox() => [CX + CWD - 336, CY + 2 * 70 + 10 + 30, 336, 218]
@@ -28,17 +27,15 @@ VideoLoad() {
     global vidState, vidTitle, vidId
     vidState := "loading"
     try {
-        req := ComObject("WinHttp.WinHttpRequest.5.1")
-        req.SetTimeouts(3000, 3000, 5000, 5000)
-        req.Open("GET", VID_FEED, false)
-        req.Send()
-        xml := req.ResponseText
-        if !RegExMatch(xml, "s)<entry>.*?<yt:videoId>([\w-]{11})</yt:videoId>.*?<title>(.*?)</title>", &m)
-            throw Error("no video in the feed")
-        vidId := m[1], vidTitle := StrReplace(StrReplace(StrReplace(m[2], "&amp;", "&"), "&quot;", '"'), "&#39;", "'")
-        if VID_PIN != "" && vidId != VID_PIN {                    ; the pinned video, its own title if the feed has it
-            vidTitle := RegExMatch(xml, "s)<yt:videoId>" VID_PIN "</yt:videoId>.*?<title>(.*?)</title>", &m2) ? StrReplace(m2[1], "&amp;", "&") : VID_PIN_TITLE
-            vidId := VID_PIN
+        if VID_PIN = "" {
+            req := ComObject("WinHttp.WinHttpRequest.5.1")
+            req.SetTimeouts(3000, 3000, 5000, 5000)
+            req.Open("GET", VID_FEED, false)
+            req.Send()
+            xml := req.ResponseText
+            if !RegExMatch(xml, "s)<entry>.*?<yt:videoId>([\w-]{11})</yt:videoId>.*?<title>(.*?)</title>", &m)
+                throw Error("no video in the feed")
+            vidId := m[1], vidTitle := StrReplace(StrReplace(StrReplace(m[2], "&amp;", "&"), "&quot;", '"'), "&#39;", "'")
         }
         static waited := 0
         ; 13.12 (user: frozen window + "Invalid window handle" right after a restart / switching from Arifureta; a second F3 helped).
@@ -133,7 +130,7 @@ VideoSync() {
     }
 }
 
-; the Home panel under the player: title + "Open the channel"; also what shots and players without WebView2 see
+; Home panel under the player, also visible in shots and without WebView2.
 DrawVideoPanel() {
     b := VidBox()
     Glass(b[1], b[2], b[3], b[4])
@@ -141,7 +138,7 @@ DrawVideoPanel() {
     if vidState != "ready" {
         FillRR(b[1] + 10, b[2] + 36, b[3] - 20, b[4] - 46, 10, C.field)
         Tx(Chr(0xE768), "icon", 30, 0, C.hi, b[1], b[2] + 36, b[3], b[4] - 78, 1)
-        Btn(b[1] + (b[3] - 200) // 2, b[2] + b[4] - 58, 200, 36, "Open the channel", "vid_open", VideoOpen, false, Chr(0xE8A7))
+        Btn(b[1] + (b[3] - 200) // 2, b[2] + b[4] - 58, 200, 36, vidId != "" ? "Watch on YouTube" : "Open the channel", "vid_open", VideoOpen, false, Chr(0xE8A7))
     }
 }
 
